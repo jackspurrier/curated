@@ -326,3 +326,33 @@ export async function flagDuplicate(albumId: string, note: string) {
   await supabase.from("album_flags").insert({ album_id: albumId, user_id: user.id, note: note.trim().slice(0, 300) });
   return { ok: true };
 }
+
+/** Save a MusicBrainz record someone picked in rare search (looked up in their browser). */
+export async function addRare(a: { id: string; title: string; artist: string; year: number | null; kind: string; artwork_url: string | null; source_url?: string | null }) {
+  const { supabase } = await requireUser();
+  if (!/^mb_[0-9a-f-]{36}$/.test(a.id)) return { error: "Not a MusicBrainz record." };
+  const { data: existing } = await supabase.from("albums").select("id").eq("id", a.id).maybeSingle();
+  if (existing) return { id: a.id };
+  const key = normKey(a.artist, a.title);
+  const { data: dup } = await supabase.from("albums").select("id").eq("norm_key", key).limit(1).maybeSingle();
+  if (dup) return { id: dup.id as string };
+  const mbid = a.id.slice(3);
+  const row = {
+    id: a.id,
+    title: String(a.title).slice(0, 200),
+    artist: String(a.artist).slice(0, 200),
+    artist_id: await findArtistId(a.artist),
+    year: a.year && a.year > 1900 && a.year < 2100 ? a.year : null,
+    artwork_url: `https://coverartarchive.org/release-group/${mbid}/front-500`,
+    track_count: null,
+    kind: ["LP", "EP", "Mixtape", "Live"].includes(a.kind) ? a.kind : "LP",
+    genre: null,
+    spotify_url: "",
+    source: "musicbrainz",
+    source_url: `https://musicbrainz.org/release-group/${mbid}`,
+    norm_key: key,
+  };
+  const { error } = await supabase.from("albums").insert(row);
+  if (error) return { error: error.message };
+  return { id: a.id };
+}

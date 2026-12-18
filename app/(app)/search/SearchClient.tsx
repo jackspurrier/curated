@@ -7,6 +7,8 @@ import type { Album, Artist } from "@/lib/types";
 import { Cover } from "@/components/Cover";
 import { LogSheet } from "@/components/LogSheet";
 import { AddAlbumSheet } from "@/components/AddAlbumSheet";
+import { searchRareFromBrowser } from "@/lib/musicbrainz";
+import { addRare } from "@/app/actions";
 import { ArtistImage } from "@/components/ArtistImage";
 import { Avatar } from "@/components/Avatar";
 import { useFriends, type Friend } from "@/components/Mentions";
@@ -91,8 +93,14 @@ export function SearchClient() {
     setRecent(next);
   }
 
-  function pick(a: Album) {
+  async function pick(a: Album) {
     if (q.trim()) remember(q.trim());
+    // Rare records are saved first, from what the browser found.
+    if (a.id.startsWith("mb_")) {
+      const res = await addRare(a);
+      if ("error" in res && res.error) return;
+      if (res.id && res.id !== a.id) return router.push(`/album/${res.id}`);
+    }
     if (logMode) setLogging(a);
     else router.push(`/album/${a.id}`);
   }
@@ -104,11 +112,10 @@ export function SearchClient() {
   async function digRarer() {
     setRareLoading(true);
     try {
-      const res = await fetch(`/api/rare?q=${encodeURIComponent(q.trim())}`);
-      const json = await res.json();
+      const found = await searchRareFromBrowser(q.trim());
       // Hide anything the main catalogue already showed.
       const shown = new Set(albums.map((a) => `${a.artist}|${a.title}`.toLowerCase()));
-      setRare(((json.albums ?? []) as Album[]).filter((a) => !shown.has(`${a.artist}|${a.title}`.toLowerCase())));
+      setRare(found.filter((a) => !shown.has(`${a.artist}|${a.title}`.toLowerCase())));
     } catch {
       setRare([]);
     } finally {

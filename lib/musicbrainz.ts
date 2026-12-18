@@ -4,7 +4,7 @@ import type { Album } from "./types";
 const HEADERS = { "User-Agent": "curated/1.0 (https://github.com/jackspurrier/curated)", Accept: "application/json" };
 const API = "https://musicbrainz.org/ws/2";
 
-type ReleaseGroup = {
+export type ReleaseGroup = {
   id: string;
   title: string;
   "primary-type"?: string;
@@ -13,7 +13,7 @@ type ReleaseGroup = {
   "artist-credit"?: { name: string; joinphrase?: string }[];
 };
 
-function toAlbum(g: ReleaseGroup): Album | null {
+export function toAlbum(g: ReleaseGroup): Album | null {
   const type = g["primary-type"];
   if (type && !["Album", "EP"].includes(type)) return null;
   const secondary = g["secondary-types"] ?? [];
@@ -35,18 +35,35 @@ function toAlbum(g: ReleaseGroup): Album | null {
   } as Album;
 }
 
-/** Albums and EPs from MusicBrainz: the place to find vinyl, older pressings and small labels. */
-export async function searchRare(term: string): Promise<Album[]> {
+export function rareSearchUrl(term: string) {
   // Plain words search title and artist together; the type filter keeps it to albums and EPs.
   const words = term.replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g, " ").trim();
   const q = encodeURIComponent(`(${words}) AND (primarytype:album OR primarytype:ep)`);
-  const res = await fetch(`${API}/release-group?query=${q}&limit=20&fmt=json`, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
-  const json = (await res.json()) as { "release-groups"?: (ReleaseGroup & { score?: number })[] };
+  return `${API}/release-group?query=${q}&limit=20&fmt=json`;
+}
+
+export function parseRare(json: { "release-groups"?: (ReleaseGroup & { score?: number })[] }) {
   return (json["release-groups"] ?? [])
     .filter((g) => (g.score ?? 100) >= 60)
     .map(toAlbum)
     .filter(Boolean) as Album[];
+}
+
+/**
+ * Albums and EPs from MusicBrainz: the place to find vinyl, older pressings and small labels.
+ * Run this in the browser: MusicBrainz turns away busy shared servers (like Vercel's) but serves people directly.
+ */
+export async function searchRareFromBrowser(term: string): Promise<Album[]> {
+  const res = await fetch(rareSearchUrl(term), { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
+  return parseRare(await res.json());
+}
+
+/** Server-side attempt; often refused from cloud servers, so callers treat failure as "no results". */
+export async function searchRare(term: string): Promise<Album[]> {
+  const res = await fetch(rareSearchUrl(term), { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
+  return parseRare(await res.json());
 }
 
 export async function lookupRare(mbid: string): Promise<Album | null> {
