@@ -148,7 +148,11 @@ export async function search(term: string, country = "GB"): Promise<SearchResult
     // Show an artist only if they plausibly match what was typed.
     .filter((r) => {
       const n = clean(r.name);
-      return n === q || n.startsWith(q) || q.startsWith(n) || q.split(" ").every((w) => n.includes(w)) || (countFor.get(r.id) ?? 0) >= 3;
+      if (n === q || n.startsWith(q) || q.startsWith(n) || q.split(" ").every((w) => n.includes(w))) return true;
+      // "blue joni" should still find Joni Mitchell: a typed word matches a word of their name,
+      // and they have records in the results.
+      const nameWords = n.split(" ");
+      return q.split(" ").some((w) => w.length >= 3 && nameWords.includes(w)) && (countFor.get(r.id) ?? 0) >= 1;
     })
     .slice(0, 5);
 
