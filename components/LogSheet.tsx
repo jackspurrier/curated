@@ -6,6 +6,7 @@ import type { Album, Log } from "@/lib/types";
 import { saveLog, deleteLog } from "@/app/actions";
 import { Cover } from "./Cover";
 import { StarInput } from "./Stars";
+import { MentionField } from "./Mentions";
 
 function localISO(d = new Date()) {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -138,14 +139,17 @@ export function LogSheet({
         <label htmlFor="review" className="sr-only">
           Review
         </label>
-        <textarea
-          id="review"
-          value={review}
-          onChange={(e) => setReview(e.target.value)}
-          placeholder="What stuck with you? Friends can reply (optional)"
-          rows={3}
-          className="mt-5 w-full resize-none rounded-2xl border border-line bg-ink p-4 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
-        />
+        <div className="mt-5 flex">
+          <MentionField
+            multiline
+            id="review"
+            value={review}
+            onChange={setReview}
+            placeholder="What stuck with you? Type @ to tag a friend (optional)"
+            rows={3}
+            className="w-full resize-none rounded-2xl border border-line bg-ink p-4 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
+          />
+        </div>
 
         {error && <p className="mt-2 text-sm text-coral">{error}</p>}
 

@@ -9,7 +9,7 @@ import { timeAgo } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments(count)";
+const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)";
 // Name the link explicitly: reactions and replies give other routes from a log to a person.
 const PERSON = "profiles!logs_user_id_fkey(username, display_name, hue)";
 const REPLIER = "profiles!log_comments_user_id_fkey(username, display_name, hue)";

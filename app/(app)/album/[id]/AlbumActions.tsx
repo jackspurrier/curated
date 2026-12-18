@@ -5,17 +5,20 @@ import type { Album, Log } from "@/lib/types";
 import { toggleListen } from "@/app/actions";
 import { LogSheet } from "@/components/LogSheet";
 import { Stars } from "@/components/Stars";
+import { SuggestButton } from "@/components/SuggestButton";
 
 export function AlbumActions({
   album,
   myLog,
   onList,
   spotifyUrl,
+  meId,
 }: {
   album: Album;
   myLog: Log | null;
   onList: boolean;
   spotifyUrl: string;
+  meId: string;
 }) {
   const [open, setOpen] = useState<"new" | "edit" | null>(null);
   const [listed, setListed] = useOptimistic(onList);
@@ -66,6 +69,12 @@ export function AlbumActions({
           </svg>
         </a>
       </div>
+      <SuggestButton
+        album={album}
+        meId={meId}
+        label="Suggest to a friend"
+        className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
+      />
       <p className="mt-2 text-center text-xs text-mute">
         {listed ? "Saved for later" : "Bookmark to save it for later"} ·{" "}
         <a href={spotifyUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">

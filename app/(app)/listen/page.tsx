@@ -3,12 +3,13 @@ import { getMe } from "@/lib/supabase/server";
 import type { Album } from "@/lib/types";
 import { Cover } from "@/components/Cover";
 import { UpNextRow } from "./UpNextRow";
+import { SuggestionCard, type SuggestionRow } from "./SuggestionCard";
 
 export const dynamic = "force-dynamic";
 
 export default async function UpNext() {
   const { supabase, profile } = await getMe();
-  const [{ data: mine }, { data: friends }] = await Promise.all([
+  const [{ data: mine }, { data: friends }, { data: suggested }] = await Promise.all([
     supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", profile!.id).order("added_at", { ascending: false }),
     supabase
       .from("listen_list")
@@ -16,7 +17,14 @@ export default async function UpNext() {
       .neq("user_id", profile!.id)
       .order("added_at", { ascending: false })
       .limit(40),
+    supabase
+      .from("suggestions")
+      .select("id, note, created_at, album_id, albums(*), profiles!suggestions_from_user_fkey(display_name, hue, username)")
+      .eq("to_user", profile!.id)
+      .eq("status", "new")
+      .order("created_at", { ascending: false }),
   ]);
+  const suggestions = (suggested ?? []) as unknown as SuggestionRow[];
   const list = ((mine ?? []) as unknown as { albums: Album }[]).map((r) => r.albums);
   const mineIds = new Set(list.map((a) => a.id));
   const seen = new Set<string>();
@@ -31,6 +39,16 @@ export default async function UpNext() {
         <p className="text-sm text-mute">Albums you&apos;ve bookmarked to play. Log one and it drops off the list.</p>
       </header>
 
+      {suggestions.length > 0 && (
+        <section className="mt-5">
+          <h2 className="mb-3 px-5 text-sm text-mute">suggested to you</h2>
+          {suggestions.map((x) => (
+            <SuggestionCard key={x.id} s={x} />
+          ))}
+        </section>
+      )}
+
+      {suggestions.length > 0 && list.length > 0 && <h2 className="mt-6 px-5 text-sm text-mute">your list</h2>}
       {list.length === 0 ? (
         <div className="mx-5 mt-5 rounded-3xl bg-panel p-6 text-center">
           <p className="text-paper/85">Nothing saved yet. Tap the bookmark on any album to save it for later.</p>

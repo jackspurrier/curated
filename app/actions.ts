@@ -74,10 +74,11 @@ export async function saveLog(input: LogInput) {
     listened_on: input.listenedOn,
     relisten: input.relisten,
   };
-  const { error } = input.id
-    ? await supabase.from("logs").update(row).eq("id", input.id).eq("user_id", user.id)
-    : await supabase.from("logs").insert(row);
+  const { data: saved, error } = input.id
+    ? await supabase.from("logs").update(row).eq("id", input.id).eq("user_id", user.id).select("id").single()
+    : await supabase.from("logs").insert(row).select("id").single();
   if (error) return { error: error.message };
+  await syncMentions(supabase, user.id, saved.id, null, row.review);
   // Logging an album takes it off your listen list.
   await supabase.from("listen_list").delete().eq("user_id", user.id).eq("album_id", input.albumId);
   revalidatePath("/", "layout");
@@ -153,9 +154,46 @@ export async function addComment(logId: string, body: string) {
     .select("*, profiles!log_comments_user_id_fkey(username, display_name, hue)")
     .single();
   if (error) return { error: error.message };
+  await syncMentions(supabase, user.id, logId, data.id, text);
   revalidatePath(`/review/${logId}`);
   revalidatePath("/");
   return { ok: true, comment: data };
+}
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Turn @usernames in a review or reply into mentions, so those friends see it in their inbox. */
+async function syncMentions(supabase: Client, me: string, logId: string, commentId: string | null, text: string) {
+  const names = [...new Set([...text.matchAll(/@([a-z0-9_]{2,20})/gi)].map((m) => m[1].toLowerCase()))].slice(0, 20);
+  // Editing a review replaces its mentions; a reply's are written once.
+  if (!commentId) await supabase.from("mentions").delete().eq("log_id", logId).is("comment_id", null).eq("from_user", me);
+  if (!names.length) return;
+  const { data: people } = await supabase.from("profiles").select("id").in("username", names);
+  const rows = (people ?? []).filter((p) => p.id !== me).map((p) => ({ log_id: logId, comment_id: commentId, from_user: me, to_user: p.id }));
+  if (rows.length) await supabase.from("mentions").insert(rows);
+}
+
+/** Suggest an album to friends, with a line on why they'd like it. */
+export async function suggestAlbum(albumId: string, to: string[], note: string) {
+  const { supabase, user } = await requireUser();
+  await ensureAlbum(albumId);
+  const clean = note.trim().slice(0, 500);
+  let sent = 0;
+  for (const id of [...new Set(to)].filter((t) => t !== user.id).slice(0, 30)) {
+    const { error } = await supabase.from("suggestions").insert({ album_id: albumId, from_user: user.id, to_user: id, note: clean });
+    if (!error) sent++;
+    else if (error.code !== "23505") return { error: error.message };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, sent };
+}
+
+/** Accept a suggestion onto your saved list, or skip it. */
+export async function respondSuggestion(id: string, albumId: string, status: "saved" | "dismissed") {
+  const { supabase, user } = await requireUser();
+  await supabase.from("suggestions").update({ status }).eq("id", id).eq("to_user", user.id);
+  if (status === "saved") await supabase.from("listen_list").upsert({ user_id: user.id, album_id: albumId }, { onConflict: "user_id,album_id", ignoreDuplicates: true });
+  revalidatePath("/", "layout");
 }
 
 export async function deleteComment(id: string, logId: string) {

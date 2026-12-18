@@ -11,6 +11,7 @@ import { Avatar } from "./Avatar";
 import { Reactions } from "./Reactions";
 import { ShareButton } from "./ShareButton";
 import { LogMenu } from "./LogMenu";
+import { MentionField, RichText } from "./Mentions";
 import { timeAgo } from "@/lib/time";
 
 function verb(log: FeedLog) {
@@ -78,7 +79,9 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
 
         {log.review && (
           <Link href={href} className="mt-3 block rounded-2xl rounded-tl-md bg-ink/60 px-4 py-3">
-            <p className="line-clamp-6 whitespace-pre-line text-[15px] leading-snug text-paper/95">{log.review}</p>
+            <p className="line-clamp-6 whitespace-pre-line text-[15px] leading-snug text-paper/95">
+              <RichText text={log.review} />
+            </p>
           </Link>
         )}
 
@@ -157,7 +160,7 @@ function Replies({
           <Avatar name={c.profiles.display_name} hue={c.profiles.hue} size={24} />
           <p className="min-w-0 flex-1 text-[14px] leading-snug">
             <span className="font-semibold">{c.profiles.display_name}</span>{" "}
-            <span className="text-paper/85">{c.body.length > 220 ? c.body.slice(0, 217) + "…" : c.body}</span>
+            <RichText className="text-paper/85" text={c.body.length > 220 ? c.body.slice(0, 217) + "…" : c.body} />
             <span className="ml-1.5 text-xs text-mute">{timeAgo(c.created_at)}</span>
           </p>
         </div>
@@ -168,13 +171,13 @@ function Replies({
           <label htmlFor={`r-${logId}`} className="sr-only">
             Reply
           </label>
-          <input
+          <MentionField
             id={`r-${logId}`}
             autoFocus
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={setText}
             placeholder={authorName ? `Reply to ${authorName}…` : "Add to the conversation…"}
-            className="h-10 min-w-0 flex-1 rounded-full border border-line bg-ink px-4 text-[15px] focus:border-gold focus:outline-none"
+            className="h-10 w-full rounded-full border border-line bg-ink px-4 text-[15px] focus:border-gold focus:outline-none"
           />
           <button disabled={pending || !text.trim()} className="h-10 rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-40">
             {pending ? "…" : "Send"}

@@ -10,6 +10,8 @@ import { ShareButton } from "@/components/ShareButton";
 import { Reactions } from "@/components/Reactions";
 import { Thread } from "./Thread";
 import { LogMenu } from "@/components/LogMenu";
+import { RichText } from "@/components/Mentions";
+import { SuggestButton } from "@/components/SuggestButton";
 
 export const dynamic = "force-dynamic";
 
@@ -84,13 +86,18 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           </div>
 
           {l.review ? (
-            <p className="mt-5 whitespace-pre-line text-[17px] leading-relaxed text-paper">{l.review}</p>
+            <p className="mt-5 whitespace-pre-line text-[17px] leading-relaxed text-paper">
+              <RichText text={l.review} />
+            </p>
           ) : (
             <p className="mt-5 text-mute">No written review, just a rating.</p>
           )}
 
           <div className="mt-4">
             <Reactions logId={l.id} reactions={l.log_likes} meId={profile.id} size="lg" />
+            <div className="mt-3">
+              <SuggestButton album={l.albums} meId={profile.id} label={mine ? "Suggest this to a friend" : "Pass it on to a friend"} />
+            </div>
           </div>
         </div>
       </section>

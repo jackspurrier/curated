@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { Comment } from "@/lib/types";
 import { addComment, deleteComment } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
+import { MentionField, RichText } from "@/components/Mentions";
 import { timeAgo } from "@/lib/time";
 
 export function Thread({
@@ -76,7 +77,9 @@ export function Thread({
                 </Link>
                 <span className="text-mute"> · {timeAgo(c.created_at)}</span>
               </p>
-              <p className="mt-0.5 whitespace-pre-line text-[15px] leading-snug text-paper/90">{c.body}</p>
+              <p className="mt-0.5 whitespace-pre-line text-[15px] leading-snug text-paper/90">
+                <RichText text={c.body} />
+              </p>
             </div>
             {c.user_id === meId && (
               <button
@@ -106,20 +109,22 @@ export function Thread({
           <label htmlFor="reply" className="sr-only">
             Reply
           </label>
-          <textarea
+          <MentionField
+            multiline
+            pop="up"
             id="reply"
-            ref={box}
+            ref={box as React.Ref<HTMLTextAreaElement | HTMLInputElement>}
             rows={1}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={setText}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
                 e.preventDefault();
                 send();
               }
             }}
-            placeholder={mine ? "Add to the conversation…" : `Reply to ${authorName}…`}
-            className="max-h-36 min-h-[44px] flex-1 resize-none rounded-2xl border border-line bg-panel px-4 py-2.5 leading-snug focus:border-gold focus:outline-none"
+            placeholder={mine ? "Add to the conversation… (@ to tag)" : `Reply to ${authorName}… (@ to tag)`}
+            className="max-h-36 min-h-[44px] w-full resize-none rounded-2xl border border-line bg-panel px-4 py-2.5 leading-snug focus:border-gold focus:outline-none"
           />
           <button
             disabled={pending || !text.trim()}

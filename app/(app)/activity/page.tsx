@@ -7,9 +7,11 @@ import { timeAgo } from "@/lib/time";
 export const dynamic = "force-dynamic";
 
 type Item = {
-  kind: "like" | "reply";
+  kind: "like" | "reply" | "mention" | "suggestion" | "suggestion_listened";
   at: string;
-  log_id: string;
+  log_id: string | null;
+  album_id: string;
+  rating: number | null;
   actor_username: string;
   actor_name: string;
   actor_hue: number;
@@ -34,7 +36,7 @@ export default async function ActivityPage() {
     <main>
       <header className="safe-top px-5 pt-4">
         <h1 className="font-display text-[34px] leading-tight">inbox</h1>
-        <p className="text-sm text-mute">Just what&apos;s for you: reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
+        <p className="text-sm text-mute">Just what&apos;s for you: suggestions, tags, reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
       </header>
 
       {items.length === 0 ? (
@@ -60,30 +62,28 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
       <h2 className="px-5 text-sm font-semibold text-mute">{title}</h2>
       <ul className="mt-1">
         {items.map((i, n) => (
-          <li key={`${i.kind}-${i.log_id}-${i.at}-${n}`}>
-            <Link href={`/review/${i.log_id}`} className={`flex gap-3 px-5 py-3 transition active:bg-panel ${highlight ? "bg-panel" : ""}`}>
+          <li key={`${i.kind}-${i.log_id ?? i.album_id}-${i.at}-${n}`}>
+            <Link
+              href={i.kind === "suggestion" || !i.log_id ? `/album/${i.album_id}` : `/review/${i.log_id}`}
+              className={`flex gap-3 px-5 py-3 transition active:bg-panel ${highlight ? "bg-panel" : ""}`}
+            >
               <span className="relative shrink-0">
                 <Avatar name={i.actor_name} hue={i.actor_hue} size={40} />
                 <span
-                  className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] ring-2 ring-ink ${
-                    i.kind === "like" ? "bg-coral text-ink" : "bg-gold text-ink"
-                  }`}
+                  className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-panel text-[11px] text-paper ring-2 ring-ink"
                   aria-hidden
                 >
-                  {i.kind === "like" ? (i.body ?? "♥").slice(0, 2) : "”"}
+                  {badge(i)}
                 </span>
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] leading-snug">
-                  <b className="font-semibold">{i.actor_name}</b>{" "}
-                  {i.kind === "like"
-                    ? `reacted ${i.body ?? "❤️"} to your review of`
-                    : i.on_mine
-                      ? "replied to your review of"
-                      : "also replied on"}{" "}
-                  <b className="font-semibold">{i.album_title}</b>
+                  <b className="font-semibold">{i.actor_name}</b> {verb(i)} <b className="font-semibold">{i.album_title}</b>
+                  {i.kind === "suggestion_listened" && i.rating ? <span className="text-mute"> · ★ {Number(i.rating)}</span> : null}
                 </span>
-                {i.kind === "reply" && i.body && <span className="mt-0.5 line-clamp-2 block text-[15px] text-paper/75">&ldquo;{i.body}&rdquo;</span>}
+                {i.kind !== "like" && i.body && (
+                  <span className="mt-0.5 line-clamp-2 block text-[15px] text-paper/75">&ldquo;{i.body}&rdquo;</span>
+                )}
                 <span className="mt-0.5 block text-xs text-mute">{timeAgo(i.at)}</span>
               </span>
               {i.album_art && (
@@ -96,4 +96,34 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
       </ul>
     </section>
   );
+}
+
+function verb(i: Item) {
+  switch (i.kind) {
+    case "like":
+      return `reacted ${i.body ?? "❤️"} to your review of`;
+    case "reply":
+      return i.on_mine ? "replied to your review of" : "also replied on";
+    case "mention":
+      return i.on_mine ? "tagged you in their review of" : "tagged you in a reply on";
+    case "suggestion":
+      return "thinks you should listen to";
+    case "suggestion_listened":
+      return "listened to your suggestion,";
+  }
+}
+
+function badge(i: Item) {
+  switch (i.kind) {
+    case "like":
+      return (i.body ?? "♥").slice(0, 2);
+    case "reply":
+      return "”";
+    case "mention":
+      return "@";
+    case "suggestion":
+      return "→";
+    case "suggestion_listened":
+      return "✓";
+  }
 }
