@@ -201,3 +201,12 @@ export async function deleteComment(id: string, logId: string) {
   await supabase.from("log_comments").delete().eq("id", id).eq("user_id", user.id);
   revalidatePath(`/review/${logId}`);
 }
+
+/** Curate a friend (add them to the people whose taste you follow closely), or stop. */
+export async function toggleCurate(personId: string, curating: boolean) {
+  const { supabase, user } = await requireUser();
+  if (personId === user.id) return;
+  if (curating) await supabase.from("curations").delete().eq("curator", user.id).eq("person", personId);
+  else await supabase.from("curations").upsert({ curator: user.id, person: personId }, { onConflict: "curator,person", ignoreDuplicates: true });
+  revalidatePath("/", "layout");
+}

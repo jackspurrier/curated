@@ -25,7 +25,7 @@ function verb(log: FeedLog) {
  * A friend's log as a conversation starter: who, what, how they felt,
  * reactions, the latest replies, and a box to join in without leaving the feed.
  */
-export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: string; showUser?: boolean }) {
+export function LogCard({ log, meId, showUser = true, curated = false }: { log: FeedLog; meId: string; showUser?: boolean; curated?: boolean }) {
   const total = log.log_comments?.[0]?.count ?? log.replies?.length ?? 0;
   const [replies, setReplies] = useState<Comment[]>(log.replies ?? []);
   const [count, setCount] = useState(total);
@@ -34,7 +34,7 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
   const rating = log.rating != null ? Number(log.rating) : null;
 
   return (
-    <article className="mx-4 mb-3 rounded-3xl bg-panel">
+    <article className={`mx-4 mb-3 rounded-3xl bg-panel ${curated ? "ring-[1.5px] ring-paper" : ""}`}>
       <div className="px-4 pt-4">
         {showUser ? (
           <div className="flex items-center gap-2.5">
@@ -46,6 +46,9 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
                 {log.profiles.display_name}
               </Link>{" "}
               <span className="text-mute">{verb(log)}</span>
+              {curated && (
+                <span className="ml-1.5 inline-block rounded-full bg-paper px-1.5 py-px align-[2px] text-[10px] font-medium text-ink">curated</span>
+              )}
               <span className="block text-xs text-mute">{timeAgo(log.created_at)}</span>
             </p>
             {log.loved && <span className="text-lg" aria-label="Loved">❤️</span>}

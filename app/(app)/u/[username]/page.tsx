@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { Cover } from "@/components/Cover";
 import { LogCard } from "@/components/LogCard";
 import { Top4 } from "./Top4";
+import { CurateButton } from "@/components/CurateButton";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function ProfilePage({
   const person = p as Profile;
   const isMe = person.id === me.id;
 
-  const [{ data: logsData }, { data: queueData }] = await Promise.all([
+  const [{ data: logsData }, { data: queueData }, { data: curatedByData }, { count: curatingCount }, { count: memberCount }] = await Promise.all([
     supabase
       .from("logs")
       .select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
@@ -32,7 +33,17 @@ export default async function ProfilePage({
       .order("listened_on", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", person.id).order("added_at", { ascending: false }),
+    supabase
+      .from("curations")
+      .select("curator, created_at, profiles!curations_curator_fkey(username, display_name, hue)")
+      .eq("person", person.id)
+      .order("created_at", { ascending: false }),
+    supabase.from("curations").select("person", { count: "exact", head: true }).eq("curator", person.id),
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
   ]);
+  const curatedBy = (curatedByData ?? []) as unknown as { curator: string; profiles: { username: string; display_name: string; hue: number } }[];
+  const iCurate = curatedBy.some((c) => c.curator === me.id);
+  const others = Math.max(0, (memberCount ?? 1) - 1);
   const logs = (logsData ?? []) as FeedLog[];
   const queue = ((queueData ?? []) as unknown as { albums: Album }[]).map((q) => q.albums);
 
@@ -63,13 +74,46 @@ export default async function ProfilePage({
             <h1 className="truncate font-display text-[34px] leading-tight">{person.display_name}</h1>
             <p className="text-sm text-mute">@{person.username}</p>
           </div>
-          {isMe && (
-            <Link href="/welcome?edit=1" className="rounded-full bg-panel px-4 py-2 text-sm font-medium">
-              Edit
+          {isMe ? (
+            <Link href="/welcome?edit=1" className="rounded-full border border-paper/25 px-4 py-2 text-sm font-medium">
+              edit
             </Link>
+          ) : (
+            <CurateButton personId={person.id} name={person.display_name} curating={iCurate} />
           )}
         </div>
         {person.bio && <p className="mt-3 text-paper/85">{person.bio}</p>}
+
+        {/* Being curated is the thing to collect. */}
+        <div className="mt-5 border-t border-paper pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[15px]">
+              curated by{" "}
+              <span className="font-display text-[26px] tabular-nums">{curatedBy.length}</span>
+              <span className="text-mute"> of {others}</span>
+            </p>
+            <p className="text-sm text-mute">curating {curatingCount ?? 0}</p>
+          </div>
+          <div className="mt-2 flex h-1.5 gap-[3px]" aria-hidden>
+            {Array.from({ length: Math.max(others, 1) }).map((_, i) => (
+              <span key={i} className={`flex-1 ${i < curatedBy.length ? "bg-paper" : "bg-line"}`} />
+            ))}
+          </div>
+          {curatedBy.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {curatedBy.map((c) => (
+                <Link key={c.curator} href={`/u/${c.profiles.username}`} className="flex h-8 items-center gap-1.5 rounded-full border border-line pl-1 pr-3 text-sm">
+                  <Avatar name={c.profiles.display_name} hue={c.profiles.hue} size={24} />
+                  {c.profiles.display_name}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-mute">
+              {isMe ? "No one's curated you yet. Post reviews worth following." : `No one's curated ${person.display_name.split(" ")[0]} yet.`}
+            </p>
+          )}
+        </div>
 
         <dl className="mt-5 grid grid-cols-3 gap-2">
           {[

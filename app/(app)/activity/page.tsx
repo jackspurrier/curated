@@ -7,15 +7,15 @@ import { timeAgo } from "@/lib/time";
 export const dynamic = "force-dynamic";
 
 type Item = {
-  kind: "like" | "reply" | "mention" | "suggestion" | "suggestion_listened";
+  kind: "like" | "reply" | "mention" | "suggestion" | "suggestion_listened" | "curated";
   at: string;
   log_id: string | null;
-  album_id: string;
+  album_id: string | null;
   rating: number | null;
   actor_username: string;
   actor_name: string;
   actor_hue: number;
-  album_title: string;
+  album_title: string | null;
   album_art: string | null;
   body: string | null;
   on_mine: boolean;
@@ -36,7 +36,7 @@ export default async function ActivityPage() {
     <main>
       <header className="safe-top px-5 pt-4">
         <h1 className="font-display text-[34px] leading-tight">inbox</h1>
-        <p className="text-sm text-mute">Just what&apos;s for you: suggestions, tags, reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
+        <p className="text-sm text-mute">Just what&apos;s for you: who curated you, suggestions, tags, reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
       </header>
 
       {items.length === 0 ? (
@@ -64,7 +64,7 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
         {items.map((i, n) => (
           <li key={`${i.kind}-${i.log_id ?? i.album_id}-${i.at}-${n}`}>
             <Link
-              href={i.kind === "suggestion" || !i.log_id ? `/album/${i.album_id}` : `/review/${i.log_id}`}
+              href={i.kind === "curated" ? `/u/${i.actor_username}` : i.kind === "suggestion" || !i.log_id ? `/album/${i.album_id}` : `/review/${i.log_id}`}
               className={`flex gap-3 px-5 py-3 transition active:bg-panel ${highlight ? "bg-panel" : ""}`}
             >
               <span className="relative shrink-0">
@@ -78,7 +78,7 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] leading-snug">
-                  <b className="font-semibold">{i.actor_name}</b> {verb(i)} <b className="font-semibold">{i.album_title}</b>
+                  <b className="font-semibold">{i.actor_name}</b> {verb(i)} {i.album_title && <b className="font-semibold">{i.album_title}</b>}
                   {i.kind === "suggestion_listened" && i.rating ? <span className="text-mute"> · ★ {Number(i.rating)}</span> : null}
                 </span>
                 {i.kind !== "like" && i.body && (
@@ -110,6 +110,8 @@ function verb(i: Item) {
       return "thinks you should listen to";
     case "suggestion_listened":
       return "listened to your suggestion,";
+    case "curated":
+      return "added you to their curated. Their curated friends get highlighted for them.";
   }
 }
 
@@ -125,5 +127,7 @@ function badge(i: Item) {
       return "→";
     case "suggestion_listened":
       return "✓";
+    case "curated":
+      return "★";
   }
 }
