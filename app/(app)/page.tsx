@@ -117,7 +117,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   const seenAt = me.activity_seen_at ?? "";
 
   const tiles = [
-    { k: "logged", v: String(weekRows.length) },
+    { k: "rated", v: String(weekRows.length) },
     { k: "reviews", v: String(reviewsThisWeek) },
     { k: "replies", v: String(replies.length) },
     { k: "avg rating", v: avg ? avg.toFixed(1) : "–" },
@@ -234,7 +234,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Popular ---- */}
       {popular.length > 1 && (
         <section className="mt-7">
-          <h2 className="px-5 font-display text-[22px]">wheel up</h2>
+          <h2 className="px-5 font-display text-[22px]">wheel ups</h2>
           <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
             {popular.map((p) => (
               <Link key={p.album.id} href={`/album/${p.album.id}`} className="w-[116px] shrink-0 snap-start">
@@ -248,7 +248,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
                       </span>
                     ))}
                   </span>
-                  {p.rated ? `★ ${(p.sum / p.rated).toFixed(1)}` : `${p.n} logs`}
+                  {p.rated ? `★ ${(p.sum / p.rated).toFixed(1)}` : `${p.n} ratings`}
                 </p>
               </Link>
             ))}
@@ -316,10 +316,10 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
               <p className="font-display text-3xl leading-tight">
                 {onlyReviews ? "No reviews yet." : "Quiet in here."} <em>Start something.</em>
               </p>
-              <p className="mt-2 text-mute">Log an album and write a line or two. That gives curators something to react to.</p>
+              <p className="mt-2 text-mute">Rate an album and write a line or two. That gives curators something to react to.</p>
               <div className="mt-5 flex gap-2">
                 <Link href="/search?log=1" className="rounded-full bg-gold px-5 py-3 font-semibold text-ink">
-                  Log an album
+                  Rate an album
                 </Link>
                 <Link href="/invite" className="rounded-full bg-ink px-5 py-3 font-semibold">
                   Invite friends

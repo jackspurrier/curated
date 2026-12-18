@@ -51,7 +51,7 @@ export default function Login() {
           <br />
           by people you trust.
         </h1>
-        <p className="mt-4 max-w-[30ch] text-[17px] leading-snug text-mute">A small, private place to log what you listen to and talk about it with fellow curators.</p>
+        <p className="mt-4 max-w-[30ch] text-[17px] leading-snug text-mute">A small, private place to rate what you listen to and talk about it with fellow curators.</p>
 
         {state === "sent" ? (
           <div className="mt-8 animate-fade rounded-2xl bg-panel p-5">

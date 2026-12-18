@@ -234,7 +234,7 @@ export function SearchClient() {
                     onClick={() => setLogging(top)}
                     className="mt-2 h-9 rounded-full bg-gold px-4 text-sm font-semibold text-ink"
                   >
-                    {logMode ? "Rate & log" : "+ Log"}
+                    {logMode ? "Rate it" : "+ Rate"}
                   </button>
                 </div>
               </div>
@@ -260,7 +260,7 @@ export function SearchClient() {
                     </button>
                     <button
                       onClick={() => setLogging(a)}
-                      aria-label={`Log ${a.title}`}
+                      aria-label={`Rate ${a.title}`}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-panel text-gold"
                     >
                       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
@@ -284,7 +284,7 @@ export function SearchClient() {
           album={logging}
           onClose={() => setLogging(null)}
           onSaved={() => {
-            setToast(`Logged ${logging.title}`);
+            setToast(`Rated ${logging.title}`);
             setTimeout(() => setToast(""), 2400);
           }}
         />

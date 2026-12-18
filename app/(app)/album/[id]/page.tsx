@@ -126,7 +126,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
       )}
 
       <section className="mt-6">
-        <h2 className="mb-3 px-5 text-sm font-semibold text-mute">{logs.length ? "What curators said" : "No one's logged this yet"}</h2>
+        <h2 className="mb-3 px-5 text-sm font-semibold text-mute">{logs.length ? "What curators said" : "No one's rated this yet"}</h2>
         {logs.map((l) => (
           <LogCard key={l.id} log={l} meId={profile.id} />
         ))}

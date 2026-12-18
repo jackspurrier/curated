@@ -39,7 +39,7 @@ export function UpNextRow({ album }: { album: Album }) {
         </svg>
       </a>
       <button onClick={() => setOpen(true)} className="h-10 rounded-full bg-gold px-4 text-sm font-semibold text-ink">
-        Log
+        Rate
       </button>
       <button
         aria-label={`Remove ${album.title}`}

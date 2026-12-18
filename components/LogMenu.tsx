@@ -43,7 +43,7 @@ export function LogMenu({ log, album, afterDelete }: { log: Log; album: Album; a
           setOpen(!open);
           setConfirming(false);
         }}
-        aria-label="Edit or delete this log"
+        aria-label="Edit or delete this rating"
         aria-expanded={open}
         className="flex h-9 w-9 items-center justify-center rounded-full text-mute transition active:bg-ink"
       >
@@ -60,7 +60,7 @@ export function LogMenu({ log, album, afterDelete }: { log: Log; album: Album; a
         <div className="absolute right-0 top-10 z-30 w-48 animate-fade overflow-hidden rounded-xl border border-line bg-panel shadow-[0_12px_32px_-12px_rgba(0,0,0,.25)]">
           {confirming ? (
             <div className="p-3">
-              <p className="text-sm">Delete this log? Its reactions and replies go too.</p>
+              <p className="text-sm">Delete this rating? Its reactions and replies go too.</p>
               <div className="mt-3 flex gap-2">
                 <button onClick={() => setConfirming(false)} className="h-9 flex-1 rounded-full border border-line text-sm">
                   Cancel

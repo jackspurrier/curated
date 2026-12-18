@@ -72,11 +72,11 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
                 {loggedCount}
                 <span className="text-lg text-mute">/{albums.length}</span>
               </p>
-              <p className="mt-1 text-xs text-mute">you&apos;ve logged</p>
+              <p className="mt-1 text-xs text-mute">you&apos;ve rated</p>
             </div>
             <div className="rounded-2xl bg-panel/80 px-4 py-3 backdrop-blur">
               <p className="font-display text-3xl leading-none">{listeners.size}</p>
-              <p className="mt-1 text-xs text-mute">{listeners.size === 1 ? "curator has" : "curators have"} logged them</p>
+              <p className="mt-1 text-xs text-mute">{listeners.size === 1 ? "curator has" : "curators have"} rated them</p>
             </div>
           </div>
           {fav && groupFavourite && (
@@ -123,7 +123,7 @@ function Discography({ title, albums, stats }: { title: string; albums: Album[];
               <p className="text-sm text-mute">
                 {a.year ?? ""}
                 {s?.rated ? <span className="text-gold"> · ★ {(s.sum / s.rated).toFixed(1)}</span> : null}
-                {s?.n ? ` · ${s.n} ${s.n === 1 ? "log" : "logs"}` : ""}
+                {s?.n ? ` · ${s.n} ${s.n === 1 ? "rating" : "ratings"}` : ""}
               </p>
             </Link>
           );

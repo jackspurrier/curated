@@ -36,7 +36,7 @@ export default async function UpNext() {
     <main>
       <header className="safe-top px-5 pt-4">
         <h1 className="font-display text-[34px] leading-tight">saved for later</h1>
-        <p className="text-sm text-mute">Albums you&apos;ve bookmarked to play. Log one and it drops off the list.</p>
+        <p className="text-sm text-mute">Albums you&apos;ve bookmarked to play. Rate one and it drops off the list.</p>
       </header>
 
       {suggestions.length > 0 && (

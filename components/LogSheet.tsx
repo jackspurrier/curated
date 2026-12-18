@@ -78,7 +78,7 @@ export function LogSheet({
     `h-10 rounded-full px-4 text-sm font-medium transition ${active ? "bg-paper text-ink" : "bg-ink text-mute"}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={`Log ${album.title}`}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={`Rate ${album.title}`}>
       <button aria-label="Close" className="absolute inset-0 animate-fade bg-paper/25 backdrop-blur-sm" onClick={onClose} />
       <div className="safe-bottom relative max-h-[92dvh] w-full max-w-xl animate-rise overflow-y-auto rounded-t-[28px] bg-panel px-5 pt-3">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
@@ -158,7 +158,7 @@ export function LogSheet({
           disabled={pending}
           className="mt-4 h-14 w-full rounded-2xl bg-gold font-semibold text-ink transition active:scale-[.98] disabled:opacity-60"
         >
-          {pending ? "Saving…" : existing ? "Save changes" : "Log it"}
+          {pending ? "Saving…" : existing ? "Save changes" : "Rate it"}
         </button>
         {existing && (
           <button onClick={remove} disabled={pending} className="mt-2 h-12 w-full text-sm text-coral">

@@ -42,7 +42,7 @@ export function Top4({ isMe, top, options }: { isMe: boolean; top: Album[]; opti
             );
           })}
         </div>
-        {options.length === 0 && <p className="py-4 text-center text-mute">Log some albums first.</p>}
+        {options.length === 0 && <p className="py-4 text-center text-mute">Rate some albums first.</p>}
         <div className="mt-4 flex gap-2">
           <button onClick={() => setEditing(false)} className="h-12 flex-1 rounded-2xl bg-ink">
             Cancel

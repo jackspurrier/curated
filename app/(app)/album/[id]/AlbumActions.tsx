@@ -40,7 +40,7 @@ export function AlbumActions({
           onClick={() => setOpen("new")}
           className="h-14 rounded-2xl bg-gold font-semibold text-ink transition active:scale-[.98]"
         >
-          {myLog ? "Log again" : "Rate & log"}
+          {myLog ? "Rate again" : "Rate it"}
         </button>
         <button
           onClick={() =>

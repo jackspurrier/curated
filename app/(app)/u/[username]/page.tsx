@@ -183,7 +183,7 @@ export default async function ProfilePage({
         (logs.length ? (
           logs.map((l) => <LogCard key={l.id} log={l} meId={me.id} showUser={false} />)
         ) : (
-          <Empty text={isMe ? "Your diary is empty. Log the last album you played." : "Nothing logged yet."} cta={isMe} />
+          <Empty text={isMe ? "Your diary is empty. Rate the last album you played." : "Nothing rated yet."} cta={isMe} />
         ))}
       {tab === "loved" && (lovedAlbums.length ? <Grid albums={lovedAlbums} /> : <Empty text="No loved albums yet. Tap the heart when you log one." />)}
       {tab === "next" && (queue.length ? <Grid albums={queue} /> : <Empty text="Nothing saved for later. Tap the bookmark on any album." />)}
@@ -215,7 +215,7 @@ function Empty({ text, cta }: { text: string; cta?: boolean }) {
       <p className="text-mute">{text}</p>
       {cta && (
         <Link href="/search?log=1" className="mt-4 inline-block rounded-full bg-gold px-5 py-3 font-semibold text-ink">
-          Log an album
+          Rate an album
         </Link>
       )}
     </div>

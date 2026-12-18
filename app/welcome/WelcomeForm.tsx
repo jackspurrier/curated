@@ -66,7 +66,7 @@ export function WelcomeForm({
       </div>
       {error && <p className="text-sm text-coral">{error}</p>}
       <button disabled={pending} className="h-14 w-full rounded-2xl bg-gold font-semibold text-ink disabled:opacity-60">
-        {pending ? "Saving…" : editing ? "Save" : "Log my first album"}
+        {pending ? "Saving…" : editing ? "Save" : "Rate my first album"}
       </button>
     </form>
   );
