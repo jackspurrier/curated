@@ -29,9 +29,8 @@ function greeting(name: string) {
 export default async function Feed({ searchParams }: { searchParams: Promise<{ show?: string; circle?: string }> }) {
   const { show, circle: circleParam } = await searchParams;
   // The switch remembers your last choice; a link can still say which view to open.
-  const circle = circleParam ?? (await cookies()).get("circle")?.value ?? "all";
+  const remembered = (await cookies()).get("circle")?.value;
   const onlyReviews = show === "reviews";
-  const curatedOnly = circle === "curated";
   const { supabase, profile } = await getMe();
   const me = profile!;
   const now = Date.now();
@@ -44,6 +43,9 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     supabase.from("profiles").select("id, username, display_name, hue").neq("id", me.id).order("display_name"),
   ]);
   const curatedIds = new Set((curData ?? []).map((c) => c.person as string));
+  // Once you've selected people, home opens on them (like following), unless you've chosen otherwise.
+  const circle = circleParam ?? remembered ?? (curatedIds.size > 0 ? "curated" : "all");
+  const curatedOnly = circle === "curated";
   const { data: crateData } = await supabase
     .from("listen_list")
     .select("kind, added_at, albums(id, title, artist, artwork_url)")
@@ -157,8 +159,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
 
       {curatedOnly && curatedIds.size === 0 && (
         <div className="mx-4 mt-3 rounded-2xl bg-panel p-5">
-          <p className="text-[17px]">Pick your selectors: the curators whose taste you trust.</p>
-          <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you picked them.</p>
+          <p className="text-[17px]">Select the curators whose taste you trust.</p>
+          <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you selected them.</p>
           <div className="mt-4 space-y-2">
             {((everyone ?? []) as { id: string; username: string; display_name: string; hue: number }[]).map((f) => (
               <div key={f.id} className="flex items-center gap-3">

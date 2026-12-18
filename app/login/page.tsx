@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Mark";
 
@@ -9,6 +9,8 @@ export default function Login() {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [message, setMessage] = useState("");
   const [code, setCode] = useState("");
+  const [deleted, setDeleted] = useState(false);
+  useEffect(() => setDeleted(new URLSearchParams(window.location.search).has("deleted")), []);
 
   // Typing the code works even inside the home-screen app, where links open Safari instead.
   async function verify(e: React.FormEvent) {
@@ -52,6 +54,8 @@ export default function Login() {
           by people you trust.
         </h1>
         <p className="mt-4 max-w-[30ch] text-[17px] leading-snug text-mute">A small, private place to rate what you listen to and talk about it with fellow curators.</p>
+
+        {deleted && <p className="mt-6 rounded-xl bg-panel px-4 py-3 text-sm text-mute">Your account and everything you posted has been deleted.</p>}
 
         {state === "sent" ? (
           <div className="mt-8 animate-fade rounded-2xl bg-panel p-5">
@@ -102,7 +106,12 @@ export default function Login() {
               {state === "sending" ? "Sending…" : "Email me a sign-in link"}
             </button>
             {state === "error" && <p className="text-sm text-coral">{message}</p>}
-            <p className="pt-2 text-center text-xs text-mute">no passwords · invite only</p>
+            <p className="pt-2 text-center text-xs text-mute">
+              no passwords · invite only ·{" "}
+              <a href="/privacy" className="underline underline-offset-2">
+                privacy
+              </a>
+            </p>
           </form>
         )}
       </div>

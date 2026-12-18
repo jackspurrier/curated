@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import type { Album, Log } from "@/lib/types";
 import { deleteLog } from "@/app/actions";
 import { LogSheet } from "./LogSheet";
+import { ReportSheet } from "./ReportSheet";
 
 /** The ··· on your own logs: edit (opens the log sheet) or delete (asks once). */
-export function LogMenu({ log, album, afterDelete }: { log: Log; album: Album; afterDelete?: string }) {
+export function LogMenu({ log, album, afterDelete, mine = true }: { log: Log; album: Album; afterDelete?: string; mine?: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [pending, start] = useTransition();
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
@@ -43,7 +45,7 @@ export function LogMenu({ log, album, afterDelete }: { log: Log; album: Album; a
           setOpen(!open);
           setConfirming(false);
         }}
-        aria-label="Edit or delete this rating"
+        aria-label={mine ? "Edit or delete this rating" : "More options"}
         aria-expanded={open}
         className="flex h-9 w-9 items-center justify-center rounded-full text-mute transition active:bg-ink"
       >
@@ -58,7 +60,17 @@ export function LogMenu({ log, album, afterDelete }: { log: Log; album: Album; a
 
       {open && (
         <div className="absolute right-0 top-10 z-30 w-48 animate-fade overflow-hidden rounded-xl border border-line bg-panel shadow-[0_12px_32px_-12px_rgba(0,0,0,.25)]">
-          {confirming ? (
+          {!mine ? (
+            <button
+              onClick={() => {
+                setOpen(false);
+                setReporting(true);
+              }}
+              className="block h-12 w-full px-4 text-left text-[15px] active:bg-ink"
+            >
+              Report this review
+            </button>
+          ) : confirming ? (
             <div className="p-3">
               <p className="text-sm">Delete this rating? Its reactions and replies go too.</p>
               <div className="mt-3 flex gap-2">
@@ -90,6 +102,7 @@ export function LogMenu({ log, album, afterDelete }: { log: Log; album: Album; a
       )}
 
       {editing && <LogSheet album={album} existing={log} onClose={() => setEditing(false)} />}
+      {reporting && <ReportSheet what="this review" targetUser={log.user_id} logId={log.id} onClose={() => setReporting(false)} />}
     </div>
   );
 }

@@ -44,11 +44,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             <BackButton />
             <div className="flex items-center gap-2">
               <ShareButton title={`${l.albums.title}: ${l.profiles.display_name}'s review`} text={shareText} />
-              {mine && (
-                <div className="mt-3 rounded-full bg-panel/80 backdrop-blur">
-                  <LogMenu log={l} album={l.albums} afterDelete="/" />
-                </div>
-              )}
+              <div className="mt-3 rounded-full bg-panel/80 backdrop-blur">
+                <LogMenu log={l} album={l.albums} afterDelete="/" mine={mine} />
+              </div>
             </div>
           </div>
 

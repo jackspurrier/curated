@@ -52,7 +52,7 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
               <span className="block text-xs text-mute">{timeAgo(log.created_at)}</span>
             </p>
             {log.loved && <span className="text-lg" aria-label="Loved">❤️</span>}
-            {mine && <LogMenu log={log} album={log.albums} />}
+            <LogMenu log={log} album={log.albums} mine={mine} />
           </div>
         ) : (
           <div className="flex items-center justify-between">

@@ -6,6 +6,7 @@ import type { Comment } from "@/lib/types";
 import { addComment, deleteComment } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
 import { MentionField, RichText } from "@/components/Mentions";
+import { ReportSheet } from "@/components/ReportSheet";
 import { timeAgo } from "@/lib/time";
 
 export function Thread({
@@ -25,6 +26,7 @@ export function Thread({
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const [reporting, setReporting] = useState<Comment | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -81,6 +83,11 @@ export function Thread({
                 <RichText text={c.body} />
               </p>
             </div>
+            {c.user_id !== meId && (
+              <button aria-label={`Report reply from ${c.profiles.display_name}`} onClick={() => setReporting(c)} className="h-8 w-8 shrink-0 text-mute">
+                ···
+              </button>
+            )}
             {c.user_id === meId && (
               <button
                 aria-label="Delete reply"
@@ -135,6 +142,9 @@ export function Thread({
         </div>
         {error && <p className="mx-auto max-w-xl pt-1 text-sm text-coral">{error}</p>}
       </form>
+      {reporting && (
+        <ReportSheet what={`${reporting.profiles.display_name}'s reply`} targetUser={reporting.user_id} logId={logId} commentId={reporting.id} onClose={() => setReporting(null)} />
+      )}
     </section>
   );
 }

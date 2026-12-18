@@ -179,7 +179,8 @@ async function syncMentions(supabase: Client, me: string, logId: string, comment
   if (!names.length) return;
   const { data: people } = await supabase.from("profiles").select("id").in("username", names);
   const rows = (people ?? []).filter((p) => p.id !== me).map((p) => ({ log_id: logId, comment_id: commentId, from_user: me, to_user: p.id }));
-  if (rows.length) await supabase.from("mentions").insert(rows);
+  // One at a time: someone who has blocked you can't be tagged, and that shouldn't stop the rest.
+  for (const r of rows) await supabase.from("mentions").insert(r);
 }
 
 /** Suggest an album to friends, with a line on why they'd like it. */
@@ -358,4 +359,39 @@ export async function addRare(a: { id: string; title: string; artist: string; ye
   const { error } = await supabase.from("albums").insert(row);
   if (error) return { error: error.message };
   return { id: a.id };
+}
+
+// ---------- Safety ----------
+
+export async function setBlock(personId: string, block: boolean) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("set_block", { target: personId, on_off: block });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export type ReportReason = "spam" | "harassment" | "inappropriate" | "impersonation" | "other";
+
+export async function report(input: { targetUser?: string | null; logId?: string | null; commentId?: string | null; reason: ReportReason; note: string }) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("reports").insert({
+    reporter: user.id,
+    target_user: input.targetUser ?? null,
+    log_id: input.logId ?? null,
+    comment_id: input.commentId ?? null,
+    reason: input.reason,
+    note: input.note.trim().slice(0, 1000),
+  });
+  return error ? { error: error.message } : { ok: true };
+}
+
+/** Delete your account and everything you've posted. There's no undo. */
+export async function deleteAccount(confirm: string) {
+  const { supabase } = await requireUser();
+  if (confirm.trim().toLowerCase() !== "delete") return { error: 'Type "delete" to confirm.' };
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return { error: error.message };
+  await supabase.auth.signOut();
+  redirect("/login?deleted=1");
 }

@@ -18,7 +18,7 @@ export function CurateButton({ personId, name, curating, size = "md" }: { person
         })
       }
       aria-pressed={on}
-      aria-label={on ? `${name} is one of your selectors. Tap to remove.` : `Make ${name} one of your selectors`}
+      aria-label={on ? `You've selected ${name}. Tap to unselect.` : `Select ${name}: their posts show in your selectors`}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full font-medium transition active:scale-95 ${h} ${
         on ? "border border-paper bg-paper text-ink" : "border border-paper/25 text-paper"
       }`}
@@ -28,10 +28,10 @@ export function CurateButton({ personId, name, curating, size = "md" }: { person
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
             <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          selector
+          selected
         </>
       ) : (
-        "+ selector"
+        "+ select"
       )}
     </button>
   );

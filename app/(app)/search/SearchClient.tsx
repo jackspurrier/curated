@@ -8,6 +8,7 @@ import { Cover } from "@/components/Cover";
 import { LogSheet } from "@/components/LogSheet";
 import { AddAlbumSheet } from "@/components/AddAlbumSheet";
 import { searchRareFromBrowser } from "@/lib/musicbrainz";
+import { search as searchApple } from "@/lib/itunes";
 import { addRare } from "@/app/actions";
 import { ArtistImage } from "@/components/ArtistImage";
 import { Avatar } from "@/components/Avatar";
@@ -65,8 +66,16 @@ export function SearchClient() {
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
-        const json = await res.json();
+        // Search Apple straight from this phone, so each curator uses their own allowance
+        // (Apple allows ~20 searches a minute per connection). Fall back to the server if that fails.
+        let json: { albums?: Album[]; artists?: Artist[] };
+        try {
+          json = await searchApple(term);
+        } catch {
+          if (ctrl.signal.aborted) return;
+          json = await (await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })).json();
+        }
+        if (ctrl.signal.aborted) return;
         setAlbums(json.albums ?? []);
         setArtists(json.artists ?? []);
         setFilter("all");

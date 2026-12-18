@@ -7,6 +7,8 @@ import { Cover } from "@/components/Cover";
 import { LogCard } from "@/components/LogCard";
 import { Top4 } from "./Top4";
 import { CurateButton } from "@/components/CurateButton";
+import { PersonMenu } from "@/components/PersonMenu";
+import { AccountSettings } from "@/components/AccountSettings";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,11 @@ export default async function ProfilePage({
   ]);
   const curatedBy = (curatedByData ?? []) as unknown as { curator: string; profiles: { username: string; display_name: string; hue: number } }[];
   const iCurate = curatedBy.some((c) => c.curator === me.id);
+  // Blocks: whether I've blocked this person, and (on my own profile) everyone I've blocked.
+  const { data: blockRows } = await supabase.from("blocks").select("blocked, profiles!blocks_blocked_fkey(id, display_name, hue)").eq("blocker", me.id);
+  const blocks = (blockRows ?? []) as unknown as { blocked: string; profiles: { id: string; display_name: string; hue: number } }[];
+  const iBlocked = blocks.some((b) => b.blocked === person.id);
+  const blockedPeople = blocks.map((b) => b.profiles);
   const others = Math.max(0, (memberCount ?? 1) - 1);
   const logs = (logsData ?? []) as FeedLog[];
   const queue = ((queueData ?? []) as unknown as { albums: Album }[]).map((q) => q.albums);
@@ -79,20 +86,28 @@ export default async function ProfilePage({
               edit
             </Link>
           ) : (
-            <CurateButton personId={person.id} name={person.display_name} curating={iCurate} />
+            <div className="flex items-center gap-2">
+              {!iBlocked && <CurateButton personId={person.id} name={person.display_name} curating={iCurate} />}
+              <PersonMenu personId={person.id} name={person.display_name} blocked={iBlocked} />
+            </div>
           )}
         </div>
         {person.bio && <p className="mt-3 text-paper/85">{person.bio}</p>}
+        {iBlocked && (
+          <p className="mt-3 rounded-xl bg-panel px-4 py-3 text-sm text-mute">
+            You&apos;ve blocked {person.display_name.split(" ")[0]}. You won&apos;t see their posts, and they can&apos;t reach you. Unblock from the ··· menu.
+          </p>
+        )}
 
         {/* Being someone's selector is the thing to collect. */}
         <div className="mt-5 border-t border-paper pt-3">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[15px]">
-              selector for{" "}
+              selected by{" "}
               <span className="font-display text-[26px] tabular-nums">{curatedBy.length}</span>
               <span className="text-mute"> of {others}</span>
             </p>
-            <p className="text-sm text-mute">{curatingCount ?? 0} {curatingCount === 1 ? "selector" : "selectors"}</p>
+            <p className="text-sm text-mute">selects {curatingCount ?? 0}</p>
           </div>
           <div className="mt-2 flex h-1.5 gap-[3px]" aria-hidden>
             {Array.from({ length: Math.max(others, 1) }).map((_, i) => (
@@ -110,7 +125,7 @@ export default async function ProfilePage({
             </div>
           ) : (
             <p className="mt-2 text-sm text-mute">
-              {isMe ? "No one's picked you as a selector yet. Post reviews worth following." : `No one's picked ${person.display_name.split(" ")[0]} as a selector yet.`}
+              {isMe ? "No one's selected you yet. Post reviews worth following." : `No one's selected ${person.display_name.split(" ")[0]} yet.`}
             </p>
           )}
         </div>
@@ -188,11 +203,7 @@ export default async function ProfilePage({
       {tab === "loved" && (lovedAlbums.length ? <Grid albums={lovedAlbums} /> : <Empty text="No loved albums yet. Tap the heart when you log one." />)}
       {tab === "next" && (queue.length ? <Grid albums={queue} /> : <Empty text="Nothing saved for later. Tap the bookmark on any album." />)}
 
-      {isMe && (
-        <form action="/auth/signout" method="post" className="mt-10 px-5 text-center">
-          <button className="text-sm text-mute">Sign out</button>
-        </form>
-      )}
+      {isMe && <AccountSettings blocked={blockedPeople} />}
     </main>
   );
 }

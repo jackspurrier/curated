@@ -142,7 +142,8 @@ export async function search(term: string, country = "GB"): Promise<SearchResult
       next: { revalidate: 3600 },
     }),
   ]);
-  const albumJson = albumRes.ok ? ((await albumRes.json()) as { results: ITunesItem[] }) : { results: [] };
+  if (!albumRes.ok) throw new Error(`Apple search ${albumRes.status}`);
+  const albumJson = (await albumRes.json()) as { results: ITunesItem[] };
   const artistJson = artistRes.ok ? ((await artistRes.json()) as { results: ITunesItem[] }) : { results: [] };
 
   const raw = albumJson.results.map((c) => normalize(c)).filter(Boolean) as Album[];
