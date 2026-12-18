@@ -37,9 +37,11 @@ function toAlbum(g: ReleaseGroup): Album | null {
 
 /** Albums and EPs from MusicBrainz: the place to find vinyl, older pressings and small labels. */
 export async function searchRare(term: string): Promise<Album[]> {
-  const q = encodeURIComponent(`${term} AND (primarytype:album OR primarytype:ep)`);
-  const res = await fetch(`${API}/release-group?query=${q}&limit=20&fmt=json`, { headers: HEADERS, next: { revalidate: 3600 }, signal: AbortSignal.timeout(6000) });
-  if (!res.ok) return [];
+  // Plain words search title and artist together; the type filter keeps it to albums and EPs.
+  const words = term.replace(/[+\-&|!(){}\[\]^"~*?:\\/]/g, " ").trim();
+  const q = encodeURIComponent(`(${words}) AND (primarytype:album OR primarytype:ep)`);
+  const res = await fetch(`${API}/release-group?query=${q}&limit=20&fmt=json`, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
   const json = (await res.json()) as { "release-groups"?: (ReleaseGroup & { score?: number })[] };
   return (json["release-groups"] ?? [])
     .filter((g) => (g.score ?? 100) >= 60)
