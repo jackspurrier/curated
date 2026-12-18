@@ -183,6 +183,12 @@ create policy "own listen insert" on public.listen_list for insert with check (p
 drop policy if exists "own listen delete" on public.listen_list;
 create policy "own listen delete" on public.listen_list for delete using (user_id = auth.uid());
 
+-- Trigger functions aren't for calling directly.
+revoke execute on function public.enforce_invite() from public, anon, authenticated;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.is_member() from public, anon;
+grant execute on function public.is_member() to authenticated;
+
 -- =====================================================================
 -- LAST STEP: put your own email here and run this line.
 -- insert into public.allowed_emails (email) values ('you@example.com');
