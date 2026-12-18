@@ -32,14 +32,14 @@ const icons = {
   ),
 };
 
-export function TabBar({ username, unread = 0 }: { username: string; unread?: number }) {
+export function TabBar({ username, unread = 0, adminPending = 0 }: { username: string; unread?: number; adminPending?: number }) {
   const path = usePathname();
   const tabs = [
     { href: "/", label: "home", icon: icons.feed, active: path === "/" },
     { href: "/search", label: "dig", icon: icons.search, active: path.startsWith("/search") },
     { href: "/listen", label: "crate", icon: icons.saved, active: path.startsWith("/listen") },
     { href: "/activity", label: "inbox", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
-    { href: `/u/${username}`, label: "you", icon: icons.me, active: path === `/u/${username}` },
+    { href: `/u/${username}`, label: "you", icon: icons.me, active: path === `/u/${username}`, badge: path === `/u/${username}` ? 0 : adminPending },
   ];
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/90 backdrop-blur-xl">

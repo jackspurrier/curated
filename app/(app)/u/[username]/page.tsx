@@ -9,6 +9,7 @@ import { Top4 } from "./Top4";
 import { CurateButton } from "@/components/CurateButton";
 import { PersonMenu } from "@/components/PersonMenu";
 import { AccountSettings } from "@/components/AccountSettings";
+import { AdminInvites, type PendingInvite } from "@/components/AdminInvites";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,37 @@ export default async function ProfilePage({
   const blocks = (blockRows ?? []) as unknown as { blocked: string; profiles: { id: string; display_name: string; hue: number } }[];
   const iBlocked = blocks.some((b) => b.blocked === person.id);
   const blockedPeople = blocks.map((b) => b.profiles);
+
+  // Admin: proposals waiting for review, shown only on the admin's own profile.
+  let pendingInvites: PendingInvite[] = [];
+  if (isMe && me.is_admin) {
+    const { data: rows } = await supabase
+      .from("invite_proposals")
+      .select(
+        "id, name, note, created_at, invite_proposal_emails(email), profiles!invite_proposals_proposed_by_fkey(display_name), invite_votes(user_id, profiles!invite_votes_user_id_fkey(display_name))"
+      )
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+    pendingInvites = ((rows ?? []) as unknown as {
+      id: string;
+      name: string;
+      note: string;
+      created_at: string;
+      invite_proposal_emails: { email: string } | { email: string }[] | null;
+      profiles: { display_name: string };
+      invite_votes: { user_id: string; profiles: { display_name: string } }[];
+    }[])
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        note: r.note,
+        created_at: r.created_at,
+        email: Array.isArray(r.invite_proposal_emails) ? r.invite_proposal_emails[0]?.email ?? null : r.invite_proposal_emails?.email ?? null,
+        proposer: r.profiles.display_name,
+        votes: r.invite_votes.map((v) => v.profiles.display_name),
+      }))
+      .sort((a, b) => b.votes.length - a.votes.length);
+  }
   const others = Math.max(0, (memberCount ?? 1) - 1);
   const logs = (logsData ?? []) as FeedLog[];
   const queue = ((queueData ?? []) as unknown as { albums: Album }[]).map((q) => q.albums);
@@ -144,6 +176,8 @@ export default async function ProfilePage({
           ))}
         </dl>
       </header>
+
+      {pendingInvites.length > 0 && <AdminInvites items={pendingInvites} />}
 
       <section className="mt-6 px-5">
         <div className="flex items-baseline justify-between">

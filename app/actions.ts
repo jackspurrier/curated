@@ -395,3 +395,37 @@ export async function deleteAccount(confirm: string) {
   await supabase.auth.signOut();
   redirect("/login?deleted=1");
 }
+
+// ---------- Invites: members propose, the admin decides ----------
+
+export async function proposeInvite(name: string, email: string, note: string) {
+  const { supabase } = await requireUser();
+  if (!name.trim()) return { error: "Add their name so others know who it is." };
+  const { data, error } = await supabase.rpc("propose_invite", { p_name: name.slice(0, 80), p_email: email, p_note: note.slice(0, 300) });
+  if (error) return { error: error.message };
+  const messages: Record<string, string> = {
+    bad_email: "That doesn't look like an email.",
+    already_in: "They're already on curated's invite list.",
+    already_proposed: "Someone's already proposed them. Find them below and upvote.",
+    not_member: "Only curators can propose people.",
+  };
+  if (data !== "ok") return { error: messages[data as string] ?? "Couldn't propose them." };
+  revalidatePath("/invite");
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function voteInvite(proposalId: string, voted: boolean) {
+  const { supabase, user } = await requireUser();
+  if (voted) await supabase.from("invite_votes").delete().eq("proposal_id", proposalId).eq("user_id", user.id);
+  else await supabase.from("invite_votes").insert({ proposal_id: proposalId, user_id: user.id });
+  revalidatePath("/invite");
+}
+
+export async function decideInvite(proposalId: string, approve: boolean) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("decide_invite", { p_id: proposalId, approve });
+  if (error || data !== "ok") return { error: error?.message ?? "Only the admin can do that." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

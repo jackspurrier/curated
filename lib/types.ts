@@ -23,6 +23,7 @@ export type Profile = {
   top4: string[];
   onboarded: boolean;
   activity_seen_at?: string;
+  is_admin?: boolean;
 };
 
 export type Log = {

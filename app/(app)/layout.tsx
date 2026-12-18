@@ -18,11 +18,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
   if (!profile.onboarded) redirect("/welcome");
-  const { data: unread } = await supabase.rpc("unread_activity");
+  const [{ data: unread }, { count: pendingInvites }] = await Promise.all([
+    supabase.rpc("unread_activity"),
+    profile.is_admin
+      ? supabase.from("invite_proposals").select("id", { count: "exact", head: true }).eq("status", "pending")
+      : Promise.resolve({ count: 0 }),
+  ]);
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-28">
       {children}
-      <TabBar username={profile.username} unread={typeof unread === "number" ? unread : 0} />
+      <TabBar username={profile.username} unread={typeof unread === "number" ? unread : 0} adminPending={pendingInvites ?? 0} />
     </div>
   );
 }
