@@ -12,7 +12,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       <h1 className="font-display text-[40px] leading-[1.05]">
         {edit ? "your profile" : <>welcome to curated</>}
       </h1>
-      <p className="mt-2 text-mute">{edit ? "Change how friends see you." : "Pick a name your friends will recognise."}</p>
+      <p className="mt-2 text-mute">{edit ? "Change how curators see you." : "Pick a name other curators will recognise."}</p>
       <WelcomeForm profile={{ username: profile.username, display_name: profile.display_name, bio: profile.bio }} editing={!!edit} />
     </main>
   );

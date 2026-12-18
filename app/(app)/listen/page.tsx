@@ -66,7 +66,7 @@ export default async function UpNext() {
 
       {friendPicks.length > 0 && (
         <section className="mt-8">
-          <h2 className="px-5 text-sm font-semibold text-mute">on friends&apos; lists</h2>
+          <h2 className="px-5 text-sm font-semibold text-mute">on curators&apos; lists</h2>
           <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
             {friendPicks.map((r) => (
               <Link key={r.album_id} href={`/album/${r.album_id}`} className="w-[120px] shrink-0">

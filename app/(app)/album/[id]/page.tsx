@@ -79,12 +79,12 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
       <section className="mx-5 rounded-3xl bg-panel p-5">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-mute">Friends&apos; rating</p>
+            <p className="text-sm font-semibold text-mute">Curators&apos; rating</p>
             {avg ? (
               <p className="mt-1 flex items-baseline gap-2">
                 <span className="font-display text-5xl leading-none text-gold">{avg.toFixed(1)}</span>
                 <span className="text-sm text-mute">
-                  from {ratings.length} {ratings.length === 1 ? "friend" : "friends"}
+                  from {ratings.length} {ratings.length === 1 ? "curator" : "curators"}
                 </span>
               </p>
             ) : (
@@ -120,13 +120,13 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
             ))}
           </div>
           <p className="text-sm text-paper/85">
-            {others.length === 1 ? `${others[0].profiles.display_name} wants` : `${others.length} friends want`} to listen to this
+            {others.length === 1 ? `${others[0].profiles.display_name} wants` : `${others.length} curators want`} to listen to this
           </p>
         </section>
       )}
 
       <section className="mt-6">
-        <h2 className="mb-3 px-5 text-sm font-semibold text-mute">{logs.length ? "What friends said" : "No one's logged this yet"}</h2>
+        <h2 className="mb-3 px-5 text-sm font-semibold text-mute">{logs.length ? "What curators said" : "No one's logged this yet"}</h2>
         {logs.map((l) => (
           <LogCard key={l.id} log={l} meId={profile.id} />
         ))}

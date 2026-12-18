@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "curated",
-  description: "Rate, review and share the albums you love — with your friends.",
+  description: "Rate, review and share the albums you love with fellow curators.",
   appleWebApp: { capable: true, title: "curated", statusBarStyle: "default" },
 };
 

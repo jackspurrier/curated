@@ -96,7 +96,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           <div className="mt-4">
             <Reactions logId={l.id} reactions={l.log_likes} meId={profile.id} size="lg" />
             <div className="mt-3">
-              <SuggestButton album={l.albums} meId={profile.id} label={mine ? "Suggest this to a friend" : "Pass it on to a friend"} />
+              <SuggestButton album={l.albums} meId={profile.id} label={mine ? "Suggest this to a curator" : "Pass it on to a curator"} />
             </div>
           </div>
         </div>

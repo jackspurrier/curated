@@ -44,7 +44,7 @@ export function InviteForm() {
           type="email"
           inputMode="email"
           required
-          placeholder="friend@email.com"
+          placeholder="curator@email.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="h-14 min-w-0 flex-1 rounded-2xl border border-line bg-panel px-4 focus:border-gold focus:outline-none"

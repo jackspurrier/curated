@@ -41,7 +41,7 @@ export default async function ActivityPage() {
 
       {items.length === 0 ? (
         <div className="mx-5 mt-6 rounded-3xl bg-panel p-6 text-center">
-          <p className="text-paper/85">Nothing yet. When friends like or reply to your reviews, it shows up here.</p>
+          <p className="text-paper/85">Nothing yet. When curators like or reply to your reviews, it shows up here.</p>
           <Link href="/" className="mt-4 inline-block rounded-full bg-gold px-5 py-3 font-semibold text-ink">
             See what friends are saying
           </Link>
@@ -111,7 +111,7 @@ function verb(i: Item) {
     case "suggestion_listened":
       return "listened to your suggestion,";
     case "curated":
-      return "added you to their curated. Their curated friends get highlighted for them.";
+      return "added you to their curated.";
   }
 }
 

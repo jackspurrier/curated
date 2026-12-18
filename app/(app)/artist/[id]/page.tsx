@@ -76,14 +76,14 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
             </div>
             <div className="rounded-2xl bg-panel/80 px-4 py-3 backdrop-blur">
               <p className="font-display text-3xl leading-none">{listeners.size}</p>
-              <p className="mt-1 text-xs text-mute">{listeners.size === 1 ? "friend has" : "friends have"} logged them</p>
+              <p className="mt-1 text-xs text-mute">{listeners.size === 1 ? "curator has" : "curators have"} logged them</p>
             </div>
           </div>
           {fav && groupFavourite && (
             <Link href={`/album/${fav.id}`} className="mt-2 flex items-center gap-3 rounded-2xl bg-panel/80 p-2 pr-4 backdrop-blur">
               <Cover album={fav} className="w-12 shrink-0" rounded="rounded" thumb />
               <span className="min-w-0 flex-1">
-                <span className="block text-xs text-mute">Friends&apos; favourite</span>
+                <span className="block text-xs text-mute">Curators&apos; favourite</span>
                 <span className="block truncate font-semibold">{fav.title}</span>
               </span>
               <span className="font-display text-2xl text-gold">{(groupFavourite[1].sum / groupFavourite[1].rated).toFixed(1)}</span>

@@ -60,7 +60,7 @@ export function Thread({
 
       {comments.length === 0 && (
         <p className="px-5 pt-3 text-paper/70">
-          {mine ? "No replies yet. Share it with friends to start the conversation." : `Be the first to reply to ${authorName}.`}
+          {mine ? "No replies yet. Share it with curators to start the conversation." : `Be the first to reply to ${authorName}.`}
         </p>
       )}
 

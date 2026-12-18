@@ -145,7 +145,7 @@ export function LogSheet({
             id="review"
             value={review}
             onChange={setReview}
-            placeholder="What stuck with you? Type @ to tag a friend (optional)"
+            placeholder="What stuck with you? Type @ to tag a curator (optional)"
             rows={3}
             className="w-full resize-none rounded-2xl border border-line bg-ink p-4 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
           />

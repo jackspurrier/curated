@@ -139,7 +139,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Pulse ---- */}
       <section className="px-5 pt-2">
         <h1 className="font-display text-[34px] leading-tight">{greeting(me.display_name)}</h1>
-        <p className="text-sm text-mute">everything your friends are playing and saying. Things meant for you land in your inbox.</p>
+        <p className="text-sm text-mute">everything the curators are playing and saying. Things meant for you land in your inbox.</p>
         <div className="mt-5 grid grid-cols-4 gap-3">
           {tiles.map((t) => (
             <div key={t.k} className="border-t border-paper pt-2">
@@ -264,7 +264,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
             <div className="grid grid-cols-2 rounded-full border border-line p-0.5 text-sm" role="tablist" aria-label="Whose posts">
               {[
                 ["", "curators", "everyone in the group"],
-                ["curated", "curated", "only friends you curate"],
+                ["curated", "curated", "only the curators you've picked"],
               ].map(([k, label, hint]) => (
                 <Link
                   key={k}
@@ -295,7 +295,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
 
         {curatedOnly && curatedIds.size === 0 && (
           <div className="mx-4 mt-4 rounded-2xl bg-panel p-5">
-            <p className="text-[17px]">Pick the friends whose taste you trust.</p>
+            <p className="text-[17px]">Pick the curators whose taste you trust.</p>
             <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you curated them.</p>
             <div className="mt-4 space-y-2">
               {((everyone ?? []) as { id: string; username: string; display_name: string; hue: number }[]).map((f) => (
@@ -316,7 +316,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
               <p className="font-display text-3xl leading-tight">
                 {onlyReviews ? "No reviews yet." : "Quiet in here."} <em>Start something.</em>
               </p>
-              <p className="mt-2 text-mute">Log an album and write a line or two. That gives friends something to react to.</p>
+              <p className="mt-2 text-mute">Log an album and write a line or two. That gives curators something to react to.</p>
               <div className="mt-5 flex gap-2">
                 <Link href="/search?log=1" className="rounded-full bg-gold px-5 py-3 font-semibold text-ink">
                   Log an album

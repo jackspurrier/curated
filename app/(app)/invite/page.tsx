@@ -12,7 +12,7 @@ export default async function InvitePage() {
 
   return (
     <main className="safe-top px-5 pt-4">
-      <h1 className="font-display text-[34px] leading-tight">invite friends</h1>
+      <h1 className="font-display text-[34px] leading-tight">invite curators</h1>
       <p className="mt-1 text-mute">
         curated is just for your crew. Add a friend&apos;s email, then send them the link. They sign in with that email, with no password.
       </p>

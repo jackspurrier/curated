@@ -8,7 +8,7 @@ import { toggleReaction } from "@/app/actions";
 type R = { user_id: string; emoji: string; name: string };
 
 const toList = (rs: Reaction[], meId: string): R[] =>
-  rs.map((r) => ({ user_id: r.user_id, emoji: r.emoji ?? "❤️", name: r.user_id === meId ? "You" : r.profiles?.display_name ?? "A friend" }));
+  rs.map((r) => ({ user_id: r.user_id, emoji: r.emoji ?? "❤️", name: r.user_id === meId ? "You" : r.profiles?.display_name ?? "A curator" }));
 
 /**
  * Emoji reactions. Tap a reaction to see who left it (and add or remove yours);

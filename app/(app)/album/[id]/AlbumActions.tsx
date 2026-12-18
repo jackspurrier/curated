@@ -72,7 +72,7 @@ export function AlbumActions({
       <SuggestButton
         album={album}
         meId={meId}
-        label="Suggest to a friend"
+        label="Suggest to a curator"
         className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
       />
       <p className="mt-2 text-center text-xs text-mute">

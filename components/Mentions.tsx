@@ -106,7 +106,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement | HTMLInputElement, P
       {matches.length > 0 && (
         <ul
           role="listbox"
-          aria-label="Tag a friend"
+          aria-label="Tag a curator"
           className={`absolute left-0 right-0 z-40 overflow-hidden rounded-xl border border-line bg-panel shadow-[0_12px_32px_-12px_rgba(0,0,0,.25)] ${
             pop === "up" ? "bottom-full mb-2" : "top-full mt-2"
           }`}

@@ -77,7 +77,7 @@ export function SuggestSheet({ album, meId, onClose, preselect }: { album: Album
                   </button>
                 );
               })}
-              {friends.length === 0 && <p className="text-mute">Invite some friends first.</p>}
+              {friends.length === 0 && <p className="text-mute">Invite some curators first.</p>}
             </div>
 
             <label htmlFor="why" className="mt-6 block text-sm text-mute">

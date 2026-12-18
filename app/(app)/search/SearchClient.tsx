@@ -114,7 +114,7 @@ export function SearchClient() {
             type="search"
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="Album, artist or friend"
+            placeholder="Album, artist or curator"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-14 w-full rounded-2xl border border-line bg-panel pl-12 pr-12 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"

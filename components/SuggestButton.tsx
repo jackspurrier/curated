@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Album } from "@/lib/types";
 import { SuggestSheet } from "./SuggestSheet";
 
-export function SuggestButton({ album, meId, className, label = "Suggest to a friend" }: { album: Album; meId: string; className?: string; label?: string }) {
+export function SuggestButton({ album, meId, className, label = "Suggest to a curator" }: { album: Album; meId: string; className?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
