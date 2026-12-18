@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { lookupAlbum } from "@/lib/itunes";
+import { lookupAlbum, normKey, findArtistId, search as searchApple } from "@/lib/itunes";
+import { lookupRare, searchRare } from "@/lib/musicbrainz";
+import { previewLink, type LinkPreview } from "@/lib/linkpreview";
 import { findSpotifyUrl } from "@/lib/spotify";
 import { EMOJIS } from "@/lib/emoji";
 
@@ -18,18 +20,21 @@ async function requireUser() {
 
 /**
  * Make sure an album is in the shared cache. Returns the album row.
+ * Ids say where a record came from: digits for Apple, mb_ for MusicBrainz, c_ for curator-added.
  * Slow extras (the Spotify link, the artist id) are filled in after the page has been sent.
  */
 export async function ensureAlbum(id: string) {
   const supabase = await createClient();
   const { data: existing } = await supabase.from("albums").select("*").eq("id", id).maybeSingle();
   if (existing) {
-    if (existing.spotify_url == null || !existing.artist_id) after(() => backfillAlbum(supabase, existing));
+    const needsSpotify = existing.spotify_url == null && /^\d+$/.test(id);
+    if (needsSpotify || (!existing.artist_id && existing.source !== "curator")) after(() => backfillAlbum(supabase, existing));
     return existing;
   }
-  const album = await lookupAlbum(id);
+  if (id.startsWith("c_")) return null;
+  const album = id.startsWith("mb_") ? await lookupRare(id.slice(3)) : await lookupAlbum(id);
   if (!album) return null;
-  const row = { ...album, spotify_url: null };
+  const row = { ...album, spotify_url: null, norm_key: normKey(album.artist, album.title) };
   await supabase.from("albums").upsert(row);
   after(() => backfillAlbum(supabase, row));
   return row;
@@ -41,13 +46,14 @@ async function backfillAlbum(
   a: { id: string; title: string; artist: string; spotify_url?: string | null; artist_id?: string | null }
 ) {
   const patch: Record<string, string> = {};
-  if (a.spotify_url == null) {
+  const apple = /^\d+$/.test(a.id);
+  if (a.spotify_url == null && apple) {
     // "" means "looked, found nothing": the page then uses a Spotify search, and we don't look again.
     patch.spotify_url = (await findSpotifyUrl(a)) ?? "";
   }
   if (!a.artist_id) {
-    const fresh = await lookupAlbum(a.id);
-    if (fresh?.artist_id) patch.artist_id = fresh.artist_id;
+    const id = apple ? (await lookupAlbum(a.id))?.artist_id : await findArtistId(a.artist);
+    if (id) patch.artist_id = id;
   }
   if (Object.keys(patch).length) await supabase.from("albums").update(patch).eq("id", a.id);
 }
@@ -209,4 +215,114 @@ export async function toggleCurate(personId: string, curating: boolean) {
   if (curating) await supabase.from("curations").delete().eq("curator", user.id).eq("person", personId);
   else await supabase.from("curations").upsert({ curator: user.id, person: personId }, { onConflict: "curator,person", ignoreDuplicates: true });
   revalidatePath("/", "layout");
+}
+
+// ---------- Adding records that aren't in the catalogue ----------
+
+export async function readLink(url: string): Promise<{ preview?: LinkPreview; error?: string }> {
+  await requireUser();
+  const preview = await previewLink(url);
+  return preview ? { preview } : { error: "Couldn't read that link. Fill it in below instead." };
+}
+
+export type Match = { id: string; title: string; artist: string; year: number | null; artwork_url: string | null; where: "curated" | "apple" | "rare" };
+
+/** Anything that looks like the record being added, so it isn't added twice. */
+export async function findMatches(title: string, artist: string): Promise<Match[]> {
+  const { supabase } = await requireUser();
+  if (title.trim().length < 2) return [];
+  const key = normKey(artist, title);
+  const term = `${artist} ${title}`.trim();
+  const [{ data: ours }, apple, rare] = await Promise.all([
+    supabase.from("albums").select("id, title, artist, year, artwork_url").eq("norm_key", key).limit(5),
+    searchApple(term).catch(() => ({ albums: [] as never[] })),
+    searchRare(term).catch(() => []),
+  ]);
+  const seen = new Set<string>();
+  const out: Match[] = [];
+  const push = (m: Match) => {
+    if (seen.has(m.id)) return;
+    seen.add(m.id);
+    out.push(m);
+  };
+  for (const a of ours ?? []) push({ ...a, where: "curated" });
+  const close = (a: { title: string; artist: string }) => {
+    const k = normKey(a.artist, a.title);
+    const [ka, kt] = k.split("|");
+    const [qa, qt] = key.split("|");
+    return k === key || (kt === qt && (!qa || ka.includes(qa) || qa.includes(ka))) || (ka === qa && (kt.startsWith(qt) || qt.startsWith(kt)) && qt.length > 3);
+  };
+  for (const a of apple.albums.filter(close).slice(0, 3)) push({ id: a.id, title: a.title, artist: a.artist, year: a.year, artwork_url: a.artwork_url, where: "apple" });
+  for (const a of rare.filter(close).slice(0, 3)) push({ id: a.id, title: a.title, artist: a.artist, year: a.year, artwork_url: a.artwork_url, where: "rare" });
+  return out.slice(0, 5);
+}
+
+export type NewAlbum = {
+  title: string;
+  artist: string;
+  year: number | null;
+  kind: "LP" | "EP" | "Mixtape" | "Live" | "Unreleased";
+  artwork_url: string | null;
+  source: string;
+  source_url: string | null;
+};
+
+/** Copy a cover into curated's own storage, so it can't vanish with the page it came from. */
+async function keepCover(supabase: Awaited<ReturnType<typeof createClient>>, url: string, id: string) {
+  const ours = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/covers/`;
+  if (url.startsWith(ours)) return url;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !/image\/(jpeg|png|webp)/.test(type)) return null;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > 5_000_000) return null;
+    const path = `${id}.${type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg"}`;
+    const { error } = await supabase.storage.from("covers").upload(path, buf, { contentType: type, upsert: true });
+    return error ? null : supabase.storage.from("covers").getPublicUrl(path).data.publicUrl;
+  } catch {
+    return null;
+  }
+}
+
+export async function createAlbum(input: NewAlbum) {
+  const { supabase, user } = await requireUser();
+  const title = input.title.trim().slice(0, 200);
+  const artist = input.artist.trim().slice(0, 200);
+  if (!title || !artist) return { error: "An album needs a title and an artist." };
+  const key = normKey(artist, title);
+  // Same record already here? Use it.
+  const { data: dup } = await supabase.from("albums").select("id").eq("norm_key", key).limit(1).maybeSingle();
+  if (dup) return { id: dup.id as string, existed: true };
+
+  const id = `c_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+  const [artwork, artistId] = await Promise.all([
+    input.artwork_url ? keepCover(supabase, input.artwork_url, id) : Promise.resolve(null),
+    findArtistId(artist),
+  ]);
+  const { error } = await supabase.from("albums").insert({
+    id,
+    title,
+    artist,
+    artist_id: artistId,
+    year: input.year && input.year > 1900 && input.year < 2100 ? input.year : null,
+    artwork_url: artwork,
+    track_count: null,
+    kind: input.kind,
+    genre: null,
+    spotify_url: "",
+    source: "curator",
+    source_url: input.source_url,
+    added_by: user.id,
+    norm_key: key,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { id, existed: false };
+}
+
+export async function flagDuplicate(albumId: string, note: string) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("album_flags").insert({ album_id: albumId, user_id: user.id, note: note.trim().slice(0, 300) });
+  return { ok: true };
 }

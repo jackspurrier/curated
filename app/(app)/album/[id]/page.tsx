@@ -10,11 +10,13 @@ import { spotifySearchUrl } from "@/lib/links";
 import { AlbumActions } from "./AlbumActions";
 import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
+import { FlagDuplicate } from "@/components/FlagDuplicate";
 
 export const dynamic = "force-dynamic";
 
-export default async function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AlbumPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rate?: string }> }) {
   const { id } = await params;
+  const { rate } = await searchParams;
   const { supabase, profile } = await getMe();
   const [albumRow, { data: logsData }, { data: queue }] = await Promise.all([
     ensureAlbum(id),
@@ -69,10 +71,12 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
             <p className="mt-1 text-center text-lg text-paper/80">{album.artist}</p>
           )}
           <p className="mt-1 text-center text-sm text-mute">
-            {[album.kind, album.year, album.track_count ? `${album.track_count} tracks` : null, album.genre].filter(Boolean).join(" · ")}
+            {[album.kind, album.year, album.track_count ? `${album.track_count} tracks` : null, album.genre, album.source === "curator" ? "added by a curator" : album.source === "musicbrainz" ? "from MusicBrainz" : null]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
 
-          <AlbumActions album={album} myLog={myLog} onList={onList} spotifyUrl={spotify} meId={profile.id} />
+          <AlbumActions album={album} myLog={myLog} onList={onList} spotifyUrl={spotify} meId={profile.id} autoRate={rate === "1"} />
         </div>
       </section>
 
@@ -131,6 +135,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
           <LogCard key={l.id} log={l} meId={profile.id} />
         ))}
       </section>
+      {!/^\d+$/.test(album.id) && <FlagDuplicate albumId={album.id} />}
     </main>
   );
 }

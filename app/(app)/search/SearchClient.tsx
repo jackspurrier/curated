@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import type { Album, Artist } from "@/lib/types";
 import { Cover } from "@/components/Cover";
 import { LogSheet } from "@/components/LogSheet";
+import { AddAlbumSheet } from "@/components/AddAlbumSheet";
 import { ArtistImage } from "@/components/ArtistImage";
 import { Avatar } from "@/components/Avatar";
 import { useFriends, type Friend } from "@/components/Mentions";
@@ -33,6 +34,9 @@ export function SearchClient() {
   const [logging, setLogging] = useState<Album | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [toast, setToast] = useState("");
+  const [adding, setAdding] = useState<{ title?: string; link?: string } | null>(null);
+  const [rare, setRare] = useState<Album[] | null>(null);
+  const [rareLoading, setRareLoading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const friends = useFriends();
   const term = q.trim().toLowerCase().replace(/^@/, "");
@@ -45,9 +49,12 @@ export function SearchClient() {
     if (logMode) input.current?.focus();
   }, [logMode]);
 
+  const isLink = /^https?:\/\/\S+\.\S+/.test(q.trim());
+
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) {
+    setRare(null);
+    if (term.length < 2 || /^https?:\/\//.test(term)) {
       setAlbums([]);
       setArtists([]);
       return;
@@ -92,7 +99,22 @@ export function SearchClient() {
 
   const top = shown[0];
   const rest = shown.slice(1);
-  const searching = q.trim().length >= 2;
+  const searching = q.trim().length >= 2 && !isLink;
+
+  async function digRarer() {
+    setRareLoading(true);
+    try {
+      const res = await fetch(`/api/rare?q=${encodeURIComponent(q.trim())}`);
+      const json = await res.json();
+      // Hide anything the main catalogue already showed.
+      const shown = new Set(albums.map((a) => `${a.artist}|${a.title}`.toLowerCase()));
+      setRare(((json.albums ?? []) as Album[]).filter((a) => !shown.has(`${a.artist}|${a.title}`.toLowerCase())));
+    } catch {
+      setRare([]);
+    } finally {
+      setRareLoading(false);
+    }
+  }
 
   return (
     <main>
@@ -114,7 +136,7 @@ export function SearchClient() {
             type="search"
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="Album, artist or curator"
+            placeholder="Album, artist, curator or a link"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-14 w-full rounded-2xl border border-line bg-panel pl-12 pr-12 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
@@ -274,10 +296,65 @@ export function SearchClient() {
           )}
 
           {!loading && albums.length === 0 && artists.length === 0 && people.length === 0 && (
-            <p className="px-5 pt-6 text-center text-mute">Nothing found. Check the spelling, or try just the artist&apos;s name.</p>
+            <p className="px-5 pt-6 text-center text-mute">Nothing in the main catalogue.</p>
+          )}
+
+          {rare && (
+            <section className="mt-5">
+              <h2 className="px-5 text-sm text-mute">rare &amp; vinyl</h2>
+              {rare.length === 0 ? (
+                <p className="px-5 pt-2 text-sm text-mute">Nothing there either.</p>
+              ) : (
+                <ul className="mt-1">
+                  {rare.map((a) => (
+                    <li key={a.id} className="flex items-center gap-3 px-5 py-2.5">
+                      <button onClick={() => pick(a)} className="flex min-w-0 flex-1 items-center gap-3 text-left transition active:opacity-70">
+                        <Cover album={a} className="w-14 shrink-0" rounded="rounded" thumb />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{a.title}</span>
+                          <span className="block truncate text-sm text-mute">
+                            {a.artist}
+                            {a.year ? ` · ${a.year}` : ""}
+                          </span>
+                        </span>
+                        <span className="shrink-0 rounded bg-line px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-paper/80">{a.kind}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {!loading && (
+            <div className="mx-5 mt-6 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+              <span className="text-mute">Can&apos;t find it?</span>
+              <span className="flex gap-2">
+                {rare === null && (
+                  <button onClick={digRarer} disabled={rareLoading} className="h-9 rounded-full border border-line px-3.5">
+                    {rareLoading ? "digging…" : "dig rarer"}
+                  </button>
+                )}
+                <button onClick={() => setAdding({ title: q.trim() })} className="h-9 rounded-full bg-paper px-3.5 font-medium text-ink">
+                  add it
+                </button>
+              </span>
+            </div>
           )}
         </div>
       )}
+
+      {isLink && (
+        <div className="mx-5 mt-4 rounded-2xl bg-panel p-4">
+          <p className="text-[15px]">Add a record from this link?</p>
+          <p className="mt-1 truncate text-sm text-mute">{q.trim()}</p>
+          <button onClick={() => setAdding({ link: q.trim() })} className="mt-3 h-11 w-full rounded-full bg-paper font-medium text-ink">
+            Read the link
+          </button>
+        </div>
+      )}
+
+      {adding && <AddAlbumSheet initial={adding} onClose={() => setAdding(null)} />}
 
       {logging && (
         <LogSheet

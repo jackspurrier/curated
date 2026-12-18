@@ -255,3 +255,23 @@ grant execute on function public.is_member() to authenticated;
 
 -- Performance: in every policy above, write is_member() and auth.uid() as
 -- (select public.is_member()) and (select auth.uid()) so Postgres evaluates them once per query.
+
+-- =====================================================================
+-- Later additions (applied as migrations on the live project)
+-- =====================================================================
+-- Records not in Apple's catalogue: ids are mb_<MusicBrainz release group> or c_<random> (curator-added).
+alter table public.albums add column if not exists source text not null default 'itunes';
+alter table public.albums add column if not exists source_url text;
+alter table public.albums add column if not exists added_by uuid references public.profiles(id) on delete set null;
+alter table public.albums add column if not exists norm_key text;   -- squashed "artist|title", for duplicate checks
+create index if not exists albums_norm_key_idx on public.albums (norm_key);
+
+create table if not exists public.album_flags (
+  id uuid primary key default gen_random_uuid(),
+  album_id text not null references public.albums(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  note text not null default '' check (char_length(note) <= 300),
+  created_at timestamptz not null default now()
+);
+-- Also on the live project: suggestions, mentions and curations tables, the 'covers' storage bucket,
+-- and newer versions of my_activity / unread_activity. See the Supabase migrations list for exact SQL.

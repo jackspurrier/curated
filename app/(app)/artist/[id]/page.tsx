@@ -14,9 +14,14 @@ type Stat = { n: number; sum: number; rated: number; mine: number | null; minelo
 export default async function ArtistPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, profile } = await getMe();
-  const found = await lookupArtist(id);
+  const [found, { data: added }] = await Promise.all([
+    lookupArtist(id),
+    // Records curators added, or found on MusicBrainz, that belong to this artist.
+    supabase.from("albums").select("*").eq("artist_id", id).neq("source", "itunes"),
+  ]);
   if (!found || !profile) notFound();
-  const { artist, albums } = found;
+  const artist = found.artist;
+  const albums = [...found.albums, ...((added ?? []) as Album[])].sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
 
   // Friends' activity on this artist's records.
   const ids = albums.map((a) => a.id);
@@ -42,6 +47,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
 
   const lps = albums.filter((a) => a.kind === "LP");
   const eps = albums.filter((a) => a.kind === "EP");
+  const extras = albums.filter((a) => a.kind !== "LP" && a.kind !== "EP");
   const loggedCount = [...stats.values()].filter((s) => s.minelogged).length;
   const groupFavourite = [...stats.entries()]
     .filter(([, s]) => s.rated > 0)
@@ -94,6 +100,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
 
       <Discography title="Albums" albums={lps} stats={stats} />
       <Discography title="EPs" albums={eps} stats={stats} />
+      <Discography title="Mixtapes, live & unreleased" albums={extras} stats={stats} />
       {albums.length === 0 && <p className="px-5 py-10 text-center text-mute">No albums or EPs found for this artist.</p>}
     </main>
   );

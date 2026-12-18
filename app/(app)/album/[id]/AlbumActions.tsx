@@ -13,14 +13,21 @@ export function AlbumActions({
   onList,
   spotifyUrl,
   meId,
+  autoRate = false,
 }: {
   album: Album;
   myLog: Log | null;
   onList: boolean;
   spotifyUrl: string;
   meId: string;
+  autoRate?: boolean;
 }) {
-  const [open, setOpen] = useState<"new" | "edit" | null>(null);
+  const [open, setOpen] = useState<"new" | "edit" | null>(autoRate && !myLog ? "new" : null);
+  // Curator-added records play where they came from (SoundCloud, Bandcamp…); others on Spotify.
+  const apple = /^\d+$/.test(album.id);
+  const external = album.source === "curator" && album.source_url;
+  const playUrl = external ? album.source_url! : spotifyUrl;
+  const playName = external ? sourceName(album.source_url!) : "Spotify";
   const [listed, setListed] = useOptimistic(onList);
   const [, start] = useTransition();
 
@@ -58,11 +65,11 @@ export function AlbumActions({
           </svg>
         </button>
         <a
-          href={spotifyUrl}
+          href={playUrl}
           target="_blank"
           rel="noreferrer"
-          aria-label="Play on Spotify"
-          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1ed760] text-ink"
+          aria-label={`Play on ${playName}`}
+          className={`flex h-14 w-14 items-center justify-center rounded-2xl ${playName === "Spotify" ? "bg-[#1ed760] text-ink" : "bg-paper text-ink"}`}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
             <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
@@ -77,16 +84,47 @@ export function AlbumActions({
       />
       <p className="mt-2 text-center text-xs text-mute">
         {listed ? "Saved for later" : "Bookmark to save it for later"} ·{" "}
-        <a href={spotifyUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
-          Play on Spotify
-        </a>{" "}
-        ·{" "}
-        <a href={`https://music.apple.com/album/${album.id}`} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
-          Apple Music
+        <a href={playUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
+          Play on {playName}
         </a>
+        {playName !== "Spotify" && (
+          <>
+            {" "}
+            ·{" "}
+            <a href={spotifyUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
+              Spotify
+            </a>
+          </>
+        )}
+        {apple && (
+          <>
+            {" "}
+            ·{" "}
+            <a href={`https://music.apple.com/album/${album.id}`} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
+              Apple Music
+            </a>
+          </>
+        )}
       </p>
 
       {open && <LogSheet album={album} existing={open === "edit" ? myLog : null} onClose={() => setOpen(null)} />}
     </>
   );
+}
+
+function sourceName(url: string) {
+  const h = (() => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return "";
+    }
+  })();
+  if (h.includes("soundcloud")) return "SoundCloud";
+  if (h.includes("bandcamp")) return "Bandcamp";
+  if (h.includes("youtu")) return "YouTube";
+  if (h.includes("discogs")) return "Discogs";
+  if (h.includes("spotify")) return "Spotify";
+  if (h.includes("apple")) return "Apple Music";
+  return "the web";
 }

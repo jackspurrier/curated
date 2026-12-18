@@ -6,9 +6,12 @@ export type Album = {
   year: number | null;
   artwork_url: string | null;
   track_count: number | null;
-  kind: "LP" | "EP";
+  kind: "LP" | "EP" | "Mixtape" | "Live" | "Unreleased";
   genre: string | null;
   spotify_url?: string | null;
+  source?: string;
+  source_url?: string | null;
+  added_by?: string | null;
 };
 
 export type Profile = {

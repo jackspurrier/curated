@@ -77,7 +77,7 @@ export function dedupe(albums: Album[]) {
   return order.map((k) => groups.get(k)!);
 }
 
-const clean = (s: string) =>
+export const clean = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFKD")
@@ -107,6 +107,28 @@ function score(a: Album, q: string, rank: number) {
   if (/\b(live|greatest hits|best of|essentials|collection|anthology)\b/i.test(a.title)) s -= 12;
   // iTunes returns more popular records first: keep that as a tie-breaker.
   return s - rank * 0.8;
+}
+
+/** One key per record, ignoring case, "The", punctuation and edition labels. Used to spot duplicates. */
+export function normKey(artist: string, title: string) {
+  const squash = (x: string) => clean(x).replace(/ /g, "");
+  return `${squash(artist)}|${squash(baseTitle(title).replace(/ - (EP|Single)$/i, ""))}`;
+}
+
+/** The Apple artist id for an exact name match, so added records land on the right artist page. */
+export async function findArtistId(name: string, country = "GB"): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `${API}/search?media=music&entity=musicArtist&attribute=artistTerm&limit=5&country=${country}&term=${encodeURIComponent(name)}`,
+      { next: { revalidate: 86400 }, signal: AbortSignal.timeout(4000) }
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { results: ITunesItem[] };
+    const hit = json.results.find((r) => clean(r.artistName) === clean(name));
+    return hit?.artistId ? String(hit.artistId) : null;
+  } catch {
+    return null;
+  }
 }
 
 export type SearchResult = { artists: Artist[]; albums: Album[] };
