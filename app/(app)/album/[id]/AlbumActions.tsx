@@ -53,7 +53,8 @@ export function AlbumActions({
         >
           {myLog ? "Rate again" : "Rate it"}
         </button>
-        <SaveMenu albumId={album.id} saved={saved} artist={album.artist} wantVinyl={wantVinyl} wantLive={wantLive} />
+        <SaveMenu albumId={album.id} title={album.title} artist={album.artist} saved={saved} wantVinyl={wantVinyl} wantLive={wantLive} />
+
         <a
           href={playUrl}
           target="_blank"
@@ -73,7 +74,7 @@ export function AlbumActions({
         className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
       />
       <p className="mt-2 text-center text-xs text-mute">
-        {onList ? "In your crate" : "Crate it: queue it, buy the vinyl or watch live"} ·{" "}
+        {onList ? "In your crate" : "Tap the crate to queue it, want the vinyl or see them live"} ·{" "}
         <a href={playUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
           Play on {playName}
         </a>
