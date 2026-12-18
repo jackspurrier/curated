@@ -1,16 +1,19 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useState } from "react";
 import type { Album, Log } from "@/lib/types";
-import { toggleListen } from "@/app/actions";
 import { LogSheet } from "@/components/LogSheet";
 import { Stars } from "@/components/Stars";
 import { SuggestButton } from "@/components/SuggestButton";
+import { SaveMenu, type Crate } from "@/components/SaveMenu";
 
 export function AlbumActions({
   album,
   myLog,
   onList,
+  saved = [],
+  wantVinyl = 0,
+  wantLive = 0,
   spotifyUrl,
   meId,
   autoRate = false,
@@ -18,6 +21,9 @@ export function AlbumActions({
   album: Album;
   myLog: Log | null;
   onList: boolean;
+  saved?: Crate[];
+  wantVinyl?: number;
+  wantLive?: number;
   spotifyUrl: string;
   meId: string;
   autoRate?: boolean;
@@ -28,8 +34,6 @@ export function AlbumActions({
   const external = album.source === "curator" && album.source_url;
   const playUrl = external ? album.source_url! : spotifyUrl;
   const playName = external ? sourceName(album.source_url!) : "Spotify";
-  const [listed, setListed] = useOptimistic(onList);
-  const [, start] = useTransition();
 
   return (
     <>
@@ -49,21 +53,7 @@ export function AlbumActions({
         >
           {myLog ? "Rate again" : "Rate it"}
         </button>
-        <button
-          onClick={() =>
-            start(async () => {
-              setListed(!listed);
-              await toggleListen(album.id, listed);
-            })
-          }
-          aria-pressed={listed}
-          aria-label={listed ? "Saved for later" : "Save for later"}
-          className={`flex h-14 w-14 items-center justify-center rounded-2xl transition ${listed ? "bg-mint text-ink" : "bg-panel/80 text-paper backdrop-blur"}`}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 3h12v18l-6-4-6 4z" fill={listed ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <SaveMenu albumId={album.id} saved={saved} artist={album.artist} wantVinyl={wantVinyl} wantLive={wantLive} />
         <a
           href={playUrl}
           target="_blank"
@@ -83,7 +73,7 @@ export function AlbumActions({
         className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
       />
       <p className="mt-2 text-center text-xs text-mute">
-        {listed ? "Saved for later" : "Bookmark to save it for later"} ·{" "}
+        {onList ? "Saved" : "Bookmark to queue it, buy the vinyl or see them live"} ·{" "}
         <a href={playUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
           Play on {playName}
         </a>

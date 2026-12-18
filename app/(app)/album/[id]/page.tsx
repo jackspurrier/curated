@@ -25,12 +25,16 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
       .select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
       .eq("album_id", id)
       .order("created_at", { ascending: false }),
-    supabase.from("listen_list").select("user_id, profiles!listen_list_user_id_fkey(display_name, hue, username)").eq("album_id", id),
+    supabase.from("listen_list").select("user_id, kind, profiles!listen_list_user_id_fkey(display_name, hue, username)").eq("album_id", id),
   ]);
   const album = albumRow as Album | null;
   if (!album || !profile) notFound();
   const logs = (logsData ?? []) as FeedLog[];
-  const queued = (queue ?? []) as unknown as { user_id: string; profiles: { display_name: string; hue: number; username: string } }[];
+  const savedAll = (queue ?? []) as unknown as { user_id: string; kind: "listen" | "vinyl" | "live"; profiles: { display_name: string; hue: number; username: string } }[];
+  const queued = savedAll.filter((q) => q.kind === "listen");
+  const mySaved = savedAll.filter((q) => q.user_id === profile.id).map((q) => q.kind);
+  const wantVinyl = savedAll.filter((q) => q.kind === "vinyl" && q.user_id !== profile.id).length;
+  const wantLive = savedAll.filter((q) => q.kind === "live" && q.user_id !== profile.id).length;
 
   // Each friend's latest rating counts once.
   const latest = new Map<string, number>();
@@ -42,7 +46,7 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
   const loves = new Set(logs.filter((l) => l.loved).map((l) => l.user_id)).size;
 
   const myLog = logs.find((l) => l.user_id === profile.id) ?? null;
-  const onList = queued.some((q) => q.user_id === profile.id);
+  const onList = mySaved.length > 0;
   const spotify = album.spotify_url || spotifySearchUrl(album);
   const others = queued.filter((q) => q.user_id !== profile.id);
 
@@ -76,7 +80,7 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
               .join(" · ")}
           </p>
 
-          <AlbumActions album={album} myLog={myLog} onList={onList} spotifyUrl={spotify} meId={profile.id} autoRate={rate === "1"} />
+          <AlbumActions album={album} myLog={myLog} onList={onList} saved={mySaved} wantVinyl={wantVinyl} wantLive={wantLive} spotifyUrl={spotify} meId={profile.id} autoRate={rate === "1"} />
         </div>
       </section>
 

@@ -32,7 +32,7 @@ export default async function ProfilePage({
       .eq("user_id", person.id)
       .order("listened_on", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", person.id).order("added_at", { ascending: false }),
+    supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", person.id).eq("kind", "listen").order("added_at", { ascending: false }),
     supabase
       .from("curations")
       .select("curator, created_at, profiles!curations_curator_fkey(username, display_name, hue)")
@@ -84,15 +84,15 @@ export default async function ProfilePage({
         </div>
         {person.bio && <p className="mt-3 text-paper/85">{person.bio}</p>}
 
-        {/* Being curated is the thing to collect. */}
+        {/* Being someone's selector is the thing to collect. */}
         <div className="mt-5 border-t border-paper pt-3">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[15px]">
-              curated by{" "}
+              selector for{" "}
               <span className="font-display text-[26px] tabular-nums">{curatedBy.length}</span>
               <span className="text-mute"> of {others}</span>
             </p>
-            <p className="text-sm text-mute">curating {curatingCount ?? 0}</p>
+            <p className="text-sm text-mute">{curatingCount ?? 0} {curatingCount === 1 ? "selector" : "selectors"}</p>
           </div>
           <div className="mt-2 flex h-1.5 gap-[3px]" aria-hidden>
             {Array.from({ length: Math.max(others, 1) }).map((_, i) => (
@@ -110,7 +110,7 @@ export default async function ProfilePage({
             </div>
           ) : (
             <p className="mt-2 text-sm text-mute">
-              {isMe ? "No one's curated you yet. Post reviews worth following." : `No one's curated ${person.display_name.split(" ")[0]} yet.`}
+              {isMe ? "No one's picked you as a selector yet. Post reviews worth following." : `No one's picked ${person.display_name.split(" ")[0]} as a selector yet.`}
             </p>
           )}
         </div>

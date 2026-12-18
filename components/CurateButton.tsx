@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toggleCurate } from "@/app/actions";
 
-/** Add a friend to your curated, the people whose taste you follow closely. */
+/** Make a curator one of your selectors: the people whose taste you follow closely. */
 export function CurateButton({ personId, name, curating, size = "md" }: { personId: string; name: string; curating: boolean; size?: "sm" | "md" }) {
   const [on, setOn] = useState(curating);
   const [, start] = useTransition();
@@ -18,7 +18,7 @@ export function CurateButton({ personId, name, curating, size = "md" }: { person
         })
       }
       aria-pressed={on}
-      aria-label={on ? `${name} is in your curated. Tap to remove.` : `Curate ${name}`}
+      aria-label={on ? `${name} is one of your selectors. Tap to remove.` : `Make ${name} one of your selectors`}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full font-medium transition active:scale-95 ${h} ${
         on ? "border border-paper bg-paper text-ink" : "border border-paper/25 text-paper"
       }`}
@@ -28,10 +28,10 @@ export function CurateButton({ personId, name, curating, size = "md" }: { person
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
             <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          curated
+          selector
         </>
       ) : (
-        "curate"
+        "+ selector"
       )}
     </button>
   );

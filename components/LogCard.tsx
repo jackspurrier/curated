@@ -47,7 +47,7 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
               </Link>{" "}
               <span className="text-mute">{verb(log)}</span>
               {curated && (
-                <span className="ml-1.5 inline-block rounded-full bg-paper px-1.5 py-px align-[2px] text-[10px] font-medium text-ink">curated</span>
+                <span className="ml-1.5 inline-block rounded-full bg-paper px-1.5 py-px align-[2px] text-[10px] font-medium text-ink">selector</span>
               )}
               <span className="block text-xs text-mute">{timeAgo(log.created_at)}</span>
             </p>

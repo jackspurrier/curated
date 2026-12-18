@@ -7,36 +7,70 @@ import { SuggestionCard, type SuggestionRow } from "./SuggestionCard";
 
 export const dynamic = "force-dynamic";
 
-export default async function UpNext() {
+type Crate = "listen" | "vinyl" | "live";
+const CRATES: { k: Crate; label: string; blurb: string; empty: string }[] = [
+  { k: "listen", label: "queued", blurb: "To listen to. Rate one and it drops off.", empty: "Nothing queued. Tap the bookmark on any album." },
+  { k: "vinyl", label: "vinyl", blurb: "Records you want on the shelf.", empty: "No vinyl wishlist yet. Bookmark an album, then tick buy it on vinyl." },
+  { k: "live", label: "live", blurb: "Artists you want to see live.", empty: "No one to see yet. Bookmark an album, then tick see them live." },
+];
+type Row = { album_id: string; kind: Crate; added_at: string; albums: Album };
+
+export default async function Saved({ searchParams }: { searchParams: Promise<{ crate?: string }> }) {
+  const { crate: param } = await searchParams;
+  const crate: Crate = param === "vinyl" || param === "live" ? param : "listen";
   const { supabase, profile } = await getMe();
-  const [{ data: mine }, { data: friends }, { data: suggested }] = await Promise.all([
-    supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", profile!.id).order("added_at", { ascending: false }),
+  const me = profile!.id;
+
+  const [{ data: mine }, { data: others }, { data: suggested }] = await Promise.all([
+    supabase.from("listen_list").select("album_id, kind, added_at, albums(*)").eq("user_id", me).order("added_at", { ascending: false }),
     supabase
       .from("listen_list")
-      .select("added_at, album_id, albums(*), profiles!listen_list_user_id_fkey(display_name)")
-      .neq("user_id", profile!.id)
+      .select("album_id, kind, added_at, albums(*), profiles!listen_list_user_id_fkey(display_name)")
+      .neq("user_id", me)
+      .eq("kind", crate)
       .order("added_at", { ascending: false })
       .limit(40),
-    supabase
-      .from("suggestions")
-      .select("id, note, created_at, album_id, albums(*), profiles!suggestions_from_user_fkey(display_name, hue, username)")
-      .eq("to_user", profile!.id)
-      .eq("status", "new")
-      .order("created_at", { ascending: false }),
+    crate === "listen"
+      ? supabase
+          .from("suggestions")
+          .select("id, note, created_at, album_id, albums(*), profiles!suggestions_from_user_fkey(display_name, hue, username)")
+          .eq("to_user", me)
+          .eq("status", "new")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
   ]);
+  const rows = (mine ?? []) as unknown as Row[];
+  const counts = { listen: 0, vinyl: 0, live: 0 } as Record<Crate, number>;
+  for (const r of rows) counts[r.kind]++;
+  const list = rows.filter((r) => r.kind === crate).map((r) => r.albums);
   const suggestions = (suggested ?? []) as unknown as SuggestionRow[];
-  const list = ((mine ?? []) as unknown as { albums: Album }[]).map((r) => r.albums);
   const mineIds = new Set(list.map((a) => a.id));
   const seen = new Set<string>();
-  const friendPicks = ((friends ?? []) as unknown as { album_id: string; albums: Album; profiles: { display_name: string } }[]).filter(
+  const theirs = ((others ?? []) as unknown as (Row & { profiles: { display_name: string } })[]).filter(
     (r) => !mineIds.has(r.album_id) && !seen.has(r.album_id) && seen.add(r.album_id)
   );
+  const info = CRATES.find((c) => c.k === crate)!;
 
   return (
     <main>
       <header className="safe-top px-5 pt-4">
-        <h1 className="font-display text-[34px] leading-tight">saved for later</h1>
-        <p className="text-sm text-mute">Albums you&apos;ve bookmarked to play. Rate one and it drops off the list.</p>
+        <h1 className="font-display text-[34px] leading-tight">saved</h1>
+        <nav className="mt-3 grid grid-cols-3 gap-2" aria-label="Crates">
+          {CRATES.map((c) => (
+            <Link
+              key={c.k}
+              href={c.k === "listen" ? "/listen" : `/listen?crate=${c.k}`}
+              replace
+              scroll={false}
+              aria-current={crate === c.k ? "page" : undefined}
+              className={`border-t-2 pt-2 ${crate === c.k ? "border-paper" : "border-line text-mute"}`}
+            >
+              <span className="block font-display text-[26px] leading-none tabular-nums">{counts[c.k]}</span>
+              <span className="mt-1 block text-sm">{c.label}</span>
+            </Link>
+          ))}
+        </nav>
+        <p className="mt-4 text-sm text-mute">{info.blurb}</p>
       </header>
 
       {suggestions.length > 0 && (
@@ -48,31 +82,25 @@ export default async function UpNext() {
         </section>
       )}
 
-      {suggestions.length > 0 && list.length > 0 && <h2 className="mt-6 px-5 text-sm text-mute">your list</h2>}
       {list.length === 0 ? (
-        <div className="mx-5 mt-5 rounded-3xl bg-panel p-6 text-center">
-          <p className="text-paper/85">Nothing saved yet. Tap the bookmark on any album to save it for later.</p>
-          <Link href="/search" className="mt-4 inline-block rounded-full bg-gold px-5 py-3 font-semibold text-ink">
-            Find albums
-          </Link>
-        </div>
+        <p className="mx-5 mt-5 rounded-2xl bg-panel p-5 text-paper/85">{info.empty}</p>
       ) : (
-        <div className="mt-3">
+        <div className="mt-2">
           {list.map((a) => (
-            <UpNextRow key={a.id} album={a} />
+            <UpNextRow key={a.id} album={a} kind={crate} />
           ))}
         </div>
       )}
 
-      {friendPicks.length > 0 && (
+      {theirs.length > 0 && (
         <section className="mt-8">
-          <h2 className="px-5 text-sm font-semibold text-mute">on curators&apos; lists</h2>
+          <h2 className="px-5 text-sm text-mute">in curators&apos; {crate === "listen" ? "queues" : crate === "vinyl" ? "vinyl wishlists" : "live lists"}</h2>
           <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
-            {friendPicks.map((r) => (
+            {theirs.map((r) => (
               <Link key={r.album_id} href={`/album/${r.album_id}`} className="w-[120px] shrink-0">
                 <Cover album={r.albums} className="shadow-lg" thumb />
-                <p className="mt-2 truncate text-sm font-semibold">{r.albums.title}</p>
-                <p className="truncate text-xs text-mute">saved by {r.profiles.display_name}</p>
+                <p className="mt-2 truncate text-sm font-semibold">{crate === "live" ? r.albums.artist : r.albums.title}</p>
+                <p className="truncate text-xs text-mute">{r.profiles.display_name}</p>
               </Link>
             ))}
           </div>

@@ -86,7 +86,7 @@ export async function saveLog(input: LogInput) {
   if (error) return { error: error.message };
   await syncMentions(supabase, user.id, saved.id, null, row.review);
   // Logging an album takes it off your listen list.
-  await supabase.from("listen_list").delete().eq("user_id", user.id).eq("album_id", input.albumId);
+  await supabase.from("listen_list").delete().eq("user_id", user.id).eq("album_id", input.albumId).eq("kind", "listen");
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -105,13 +105,16 @@ export async function toggleReaction(logId: string, emoji: string, on: boolean) 
   revalidatePath("/", "layout");
 }
 
-export async function toggleListen(albumId: string, onList: boolean) {
+export type Crate = "listen" | "vinyl" | "live";
+
+/** Save an album to one of your crates (to listen to, to buy on vinyl, to see live), or take it off. */
+export async function toggleListen(albumId: string, onList: boolean, kind: Crate = "listen") {
   const { supabase, user } = await requireUser();
   if (onList) {
-    await supabase.from("listen_list").delete().eq("user_id", user.id).eq("album_id", albumId);
+    await supabase.from("listen_list").delete().eq("user_id", user.id).eq("album_id", albumId).eq("kind", kind);
   } else {
     await ensureAlbum(albumId);
-    await supabase.from("listen_list").insert({ user_id: user.id, album_id: albumId });
+    await supabase.from("listen_list").upsert({ user_id: user.id, album_id: albumId, kind }, { onConflict: "user_id,album_id,kind", ignoreDuplicates: true });
   }
   revalidatePath("/", "layout");
 }
@@ -198,7 +201,7 @@ export async function suggestAlbum(albumId: string, to: string[], note: string) 
 export async function respondSuggestion(id: string, albumId: string, status: "saved" | "dismissed") {
   const { supabase, user } = await requireUser();
   await supabase.from("suggestions").update({ status }).eq("id", id).eq("to_user", user.id);
-  if (status === "saved") await supabase.from("listen_list").upsert({ user_id: user.id, album_id: albumId }, { onConflict: "user_id,album_id", ignoreDuplicates: true });
+  if (status === "saved") await supabase.from("listen_list").upsert({ user_id: user.id, album_id: albumId, kind: "listen" }, { onConflict: "user_id,album_id,kind", ignoreDuplicates: true });
   revalidatePath("/", "layout");
 }
 

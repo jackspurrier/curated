@@ -36,7 +36,7 @@ export default async function ActivityPage() {
     <main>
       <header className="safe-top px-5 pt-4">
         <h1 className="font-display text-[34px] leading-tight">inbox</h1>
-        <p className="text-sm text-mute">Just what&apos;s for you: who curated you, suggestions, tags, reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
+        <p className="text-sm text-mute">Just what&apos;s for you: who picked you as a selector, suggestions, tags, reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
       </header>
 
       {items.length === 0 ? (
@@ -111,7 +111,7 @@ function verb(i: Item) {
     case "suggestion_listened":
       return "listened to your suggestion,";
     case "curated":
-      return "added you to their curated.";
+      return "made you one of their selectors.";
   }
 }
 

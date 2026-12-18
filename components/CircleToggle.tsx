@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 const OPTIONS = [
   { k: "all", label: "curators", hint: "everyone in the group" },
-  { k: "curated", label: "curated", hint: "only the curators you've picked" },
+  { k: "curated", label: "selectors", hint: "only your selectors: the curators you've picked" },
 ] as const;
 
 /**

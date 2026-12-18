@@ -44,6 +44,16 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     supabase.from("profiles").select("id, username, display_name, hue").neq("id", me.id).order("display_name"),
   ]);
   const curatedIds = new Set((curData ?? []).map((c) => c.person as string));
+  const { data: crateData } = await supabase
+    .from("listen_list")
+    .select("kind, added_at, albums(id, title, artist, artwork_url)")
+    .eq("user_id", me.id)
+    .order("added_at", { ascending: false })
+    .limit(120);
+  const crates = (["listen", "vinyl", "live"] as const).map((k) => {
+    const items = ((crateData ?? []) as unknown as { kind: string; albums: Album }[]).filter((r) => r.kind === k).map((r) => r.albums);
+    return { k, items, label: k === "listen" ? "queued" : k, hint: k === "listen" ? "to listen to" : k === "vinyl" ? "to buy" : "to see" };
+  });
 
   let feedQuery = supabase.from("logs").select(SELECT).order("created_at", { ascending: false }).limit(30);
   if (onlyReviews) feedQuery = feedQuery.neq("review", "");
@@ -147,8 +157,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
 
       {curatedOnly && curatedIds.size === 0 && (
         <div className="mx-4 mt-3 rounded-2xl bg-panel p-5">
-          <p className="text-[17px]">Pick the curators whose taste you trust.</p>
-          <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you curated them.</p>
+          <p className="text-[17px]">Pick your selectors: the curators whose taste you trust.</p>
+          <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you picked them.</p>
           <div className="mt-4 space-y-2">
             {((everyone ?? []) as { id: string; username: string; display_name: string; hue: number }[]).map((f) => (
               <div key={f.id} className="flex items-center gap-3">
@@ -167,7 +177,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       <section className="px-5 pt-2">
         <h1 className="font-display text-[34px] leading-tight">{greeting(me.display_name)}</h1>
         <p className="text-sm text-mute">
-          {curatedOnly ? "just you and the curators you've picked, across the whole page." : "everything the curators are playing and saying. Things meant for you land in your inbox."}
+          {curatedOnly ? "just you and your selectors, across the whole page." : "everything the curators are playing and saying. Things meant for you land in your inbox."}
         </p>
         <div className="mt-5 grid grid-cols-4 gap-3">
           {tiles.map((t) => (
@@ -212,6 +222,31 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
             )}
           </div>
         )}
+      </section>
+
+      {/* ---- Your crates: queued, vinyl, live ---- */}
+      <section className="mt-6 px-5">
+        <div className="grid grid-cols-3 gap-2">
+          {crates.map((c) => (
+            <Link key={c.k} href={c.k === "listen" ? "/listen" : `/listen?crate=${c.k}`} className="rounded-2xl bg-panel p-3 transition active:scale-[.98]">
+              <span className="flex h-9 items-center">
+                {c.items.length ? (
+                  c.items.slice(0, 3).map((a, i) => (
+                    <span key={a.id} className="relative h-9 w-9 overflow-hidden rounded-[3px] ring-2 ring-panel" style={{ marginLeft: i ? -14 : 0, zIndex: 3 - i }}>
+                      <Cover album={a} rounded="rounded-[3px]" thumb />
+                    </span>
+                  ))
+                ) : (
+                  <span className="h-9 w-9 rounded-[3px] border border-dashed border-line" />
+                )}
+              </span>
+              <span className="mt-2 block text-[15px] leading-tight">
+                <span className="tabular-nums">{c.items.length}</span> {c.label}
+              </span>
+              <span className="block text-xs text-mute">{c.hint}</span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* ---- Hot threads ---- */}
