@@ -7,7 +7,7 @@ import { Mark } from "@/components/Mark";
 
 export const dynamic = "force-dynamic";
 
-const SELECT = "*, profiles(username, display_name, hue), albums(*), log_likes(user_id)";
+const SELECT = "*, profiles(username, display_name, hue), albums(*), log_likes(user_id), log_comments(count)";
 
 export default async function Feed() {
   const { supabase, profile } = await getMe();

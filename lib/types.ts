@@ -2,6 +2,7 @@ export type Album = {
   id: string;
   title: string;
   artist: string;
+  artist_id?: string | null;
   year: number | null;
   artwork_url: string | null;
   track_count: number | null;
@@ -32,8 +33,25 @@ export type Log = {
   created_at: string;
 };
 
+export type Artist = {
+  id: string;
+  name: string;
+  genre: string | null;
+  image: string | null;
+};
+
 export type FeedLog = Log & {
   profiles: Pick<Profile, "username" | "display_name" | "hue">;
   albums: Album;
   log_likes: { user_id: string }[];
+  log_comments?: { count: number }[];
+};
+
+export type Comment = {
+  id: string;
+  log_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  profiles: Pick<Profile, "username" | "display_name" | "hue">;
 };

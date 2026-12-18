@@ -34,8 +34,10 @@ create table if not exists public.albums (
   kind text not null default 'LP',     -- 'LP' | 'EP'
   genre text,
   spotify_url text,
+  artist_id text,                      -- iTunes artistId
   created_at timestamptz not null default now()
 );
+create index if not exists albums_artist_idx on public.albums (artist_id);
 
 -- ---------- Logs (a listen, with optional rating / review) ----------
 create table if not exists public.logs (
@@ -60,6 +62,16 @@ create table if not exists public.log_likes (
   created_at timestamptz not null default now(),
   primary key (log_id, user_id)
 );
+
+-- ---------- Replies on reviews ----------
+create table if not exists public.log_comments (
+  id uuid primary key default gen_random_uuid(),
+  log_id uuid not null references public.logs(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists log_comments_log_idx on public.log_comments (log_id, created_at);
 
 -- ---------- Listen list ("up next") ----------
 create table if not exists public.listen_list (
@@ -134,6 +146,7 @@ alter table public.albums enable row level security;
 alter table public.logs enable row level security;
 alter table public.log_likes enable row level security;
 alter table public.listen_list enable row level security;
+alter table public.log_comments enable row level security;
 
 -- Invite list: members can see it and invite more friends.
 drop policy if exists "members read invites" on public.allowed_emails;
@@ -174,6 +187,14 @@ drop policy if exists "own likes insert" on public.log_likes;
 create policy "own likes insert" on public.log_likes for insert with check (public.is_member() and user_id = auth.uid());
 drop policy if exists "own likes delete" on public.log_likes;
 create policy "own likes delete" on public.log_likes for delete using (user_id = auth.uid());
+
+-- Replies: members read all; you write and delete your own.
+drop policy if exists "members read comments" on public.log_comments;
+create policy "members read comments" on public.log_comments for select using (public.is_member());
+drop policy if exists "own comments insert" on public.log_comments;
+create policy "own comments insert" on public.log_comments for insert with check (public.is_member() and user_id = auth.uid());
+drop policy if exists "own comments delete" on public.log_comments;
+create policy "own comments delete" on public.log_comments for delete using (user_id = auth.uid());
 
 -- Listen list: members can see each other's; you edit your own.
 drop policy if exists "members read listen list" on public.listen_list;

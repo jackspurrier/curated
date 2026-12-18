@@ -20,10 +20,15 @@ export async function ensureAlbum(id: string) {
   const supabase = await createClient();
   const { data: existing } = await supabase.from("albums").select("*").eq("id", id).maybeSingle();
   if (existing) {
-    if (!existing.spotify_url) {
-      const spotify_url = await findSpotifyUrl(existing);
-      await supabase.from("albums").update({ spotify_url }).eq("id", id);
-      existing.spotify_url = spotify_url;
+    const patch: Record<string, string> = {};
+    if (!existing.spotify_url) patch.spotify_url = await findSpotifyUrl(existing);
+    if (!existing.artist_id) {
+      const fresh = await lookupAlbum(id);
+      if (fresh?.artist_id) patch.artist_id = fresh.artist_id;
+    }
+    if (Object.keys(patch).length) {
+      await supabase.from("albums").update(patch).eq("id", id);
+      Object.assign(existing, patch);
     }
     return existing;
   }
@@ -123,4 +128,25 @@ export async function inviteFriend(email: string) {
   if (error) return { error: error.code === "23505" ? "They're already invited." : error.message };
   revalidatePath("/invite");
   return { ok: true };
+}
+
+export async function addComment(logId: string, body: string) {
+  const { supabase, user } = await requireUser();
+  const text = body.trim().slice(0, 2000);
+  if (!text) return { error: "Write something first." };
+  const { data, error } = await supabase
+    .from("log_comments")
+    .insert({ log_id: logId, user_id: user.id, body: text })
+    .select("*, profiles(username, display_name, hue)")
+    .single();
+  if (error) return { error: error.message };
+  revalidatePath(`/review/${logId}`);
+  revalidatePath("/");
+  return { ok: true, comment: data };
+}
+
+export async function deleteComment(id: string, logId: string) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("log_comments").delete().eq("id", id).eq("user_id", user.id);
+  revalidatePath(`/review/${logId}`);
 }

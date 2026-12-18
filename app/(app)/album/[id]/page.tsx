@@ -8,6 +8,8 @@ import { Stars } from "@/components/Stars";
 import { Avatar } from "@/components/Avatar";
 import { spotifySearchUrl } from "@/lib/links";
 import { AlbumActions } from "./AlbumActions";
+import Link from "next/link";
+import { BackButton } from "@/components/BackButton";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
   const [{ data: logsData }, { data: queue }] = await Promise.all([
     supabase
       .from("logs")
-      .select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id)")
+      .select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id), log_comments(count)")
       .eq("album_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("listen_list").select("user_id, profiles(display_name, hue, username)").eq("album_id", id),
@@ -51,11 +53,21 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-ink/30 via-ink/60 to-ink" />
         <div className="safe-top relative px-5 pb-6">
-          <div className="mx-auto mt-8 w-[64%] max-w-[300px]">
+          <BackButton />
+          <div className="mx-auto mt-2 w-[64%] max-w-[300px]">
             <Cover album={album} rounded="rounded-xl" className="shadow-[0_30px_60px_-15px_rgba(0,0,0,.8)]" />
           </div>
           <h1 className="mt-6 text-center font-display text-[38px] leading-[1.05]">{album.title}</h1>
-          <p className="mt-1 text-center text-lg text-paper/80">{album.artist}</p>
+          {album.artist_id ? (
+            <Link href={`/artist/${album.artist_id}`} className="mx-auto mt-1 flex w-fit items-center gap-1 text-lg text-paper/85">
+              {album.artist}
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+                <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Link>
+          ) : (
+            <p className="mt-1 text-center text-lg text-paper/80">{album.artist}</p>
+          )}
           <p className="mt-1 text-center text-sm text-mute">
             {[album.kind, album.year, album.track_count ? `${album.track_count} tracks` : null, album.genre].filter(Boolean).join(" · ")}
           </p>

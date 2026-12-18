@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import type { Album } from "@/lib/types";
+import type { Album, Artist } from "@/lib/types";
 import { Cover } from "@/components/Cover";
 import { LogSheet } from "@/components/LogSheet";
+import { ArtistImage } from "@/components/ArtistImage";
 
 const RECENT_KEY = "curated:recent-searches";
+type Filter = "all" | "LP" | "EP";
 
 function readRecent(): string[] {
   try {
@@ -22,7 +24,9 @@ export function SearchClient() {
   const router = useRouter();
   const logMode = params.get("log") === "1";
   const [q, setQ] = useState(params.get("q") ?? "");
-  const [results, setResults] = useState<Album[]>([]);
+  const [albums, setAlbums] = useState<Album[]>([]);
+  const [artists, setArtists] = useState<Artist[]>([]);
+  const [filter, setFilter] = useState<Filter>("all");
   const [loading, setLoading] = useState(false);
   const [logging, setLogging] = useState<Album | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
@@ -37,7 +41,8 @@ export function SearchClient() {
   useEffect(() => {
     const term = q.trim();
     if (term.length < 2) {
-      setResults([]);
+      setAlbums([]);
+      setArtists([]);
       return;
     }
     setLoading(true);
@@ -46,18 +51,23 @@ export function SearchClient() {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
         const json = await res.json();
-        setResults(json.albums ?? []);
+        setAlbums(json.albums ?? []);
+        setArtists(json.artists ?? []);
+        setFilter("all");
       } catch {
         /* aborted */
       } finally {
         setLoading(false);
       }
-    }, 250);
+    }, 280);
     return () => {
       clearTimeout(t);
       ctrl.abort();
     };
   }, [q]);
+
+  const shown = useMemo(() => (filter === "all" ? albums : albums.filter((a) => a.kind === filter)), [albums, filter]);
+  const counts = useMemo(() => ({ LP: albums.filter((a) => a.kind === "LP").length, EP: albums.filter((a) => a.kind === "EP").length }), [albums]);
 
   function remember(term: string) {
     const next = [term, ...readRecent().filter((r) => r.toLowerCase() !== term.toLowerCase())].slice(0, 6);
@@ -73,6 +83,10 @@ export function SearchClient() {
     else router.push(`/album/${a.id}`);
   }
 
+  const top = shown[0];
+  const rest = shown.slice(1);
+  const searching = q.trim().length >= 2;
+
   return (
     <main>
       <header className="safe-top sticky top-0 z-20 bg-ink/90 px-5 pb-3 backdrop-blur-xl">
@@ -85,7 +99,7 @@ export function SearchClient() {
             </g>
           </svg>
           <label htmlFor="q" className="sr-only">
-            Search albums and EPs
+            Search albums, EPs and artists
           </label>
           <input
             id="q"
@@ -93,16 +107,45 @@ export function SearchClient() {
             type="search"
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="Album or artist"
+            placeholder="Album, artist, or both"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="h-14 w-full rounded-2xl border border-line bg-panel pl-12 pr-4 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
+            className="h-14 w-full rounded-2xl border border-line bg-panel pl-12 pr-12 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
           />
-          {loading && <span className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-mute border-t-transparent" />}
+          {loading ? (
+            <span className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-mute border-t-transparent" />
+          ) : (
+            q && (
+              <button onClick={() => setQ("")} aria-label="Clear search" className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-mute">
+                ✕
+              </button>
+            )
+          )}
         </div>
+        {searching && albums.length > 0 && (
+          <div className="mt-3 flex gap-2" role="tablist" aria-label="Filter results">
+            {(
+              [
+                ["all", `All ${albums.length}`],
+                ["LP", `Albums ${counts.LP}`],
+                ["EP", `EPs ${counts.EP}`],
+              ] as [Filter, string][]
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={filter === k}
+                onClick={() => setFilter(k)}
+                className={`h-9 rounded-full px-4 text-sm font-medium transition ${filter === k ? "bg-paper text-ink" : "bg-panel text-mute"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
-      {q.trim().length < 2 ? (
+      {!searching ? (
         <div className="px-5 pt-2">
           {recent.length > 0 && (
             <>
@@ -116,37 +159,95 @@ export function SearchClient() {
               </div>
             </>
           )}
-          <p className="mt-8 text-center text-sm text-mute">Search millions of albums and EPs. Singles are left out.</p>
+          <div className="mt-8 rounded-2xl bg-panel p-4 text-sm text-mute">
+            <p className="font-semibold text-paper">Tip</p>
+            <p className="mt-1">
+              Type the album <em>and</em> the artist to jump straight to it, like &ldquo;blue joni&rdquo; or &ldquo;in rainbows radiohead&rdquo;. Singles, karaoke and
+              tribute albums are left out.
+            </p>
+          </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-6 px-5 pt-2 sm:grid-cols-3">
-          {results.map((a) => (
-            <div key={a.id} className="group relative">
-              <button onClick={() => pick(a)} className="block w-full text-left transition active:scale-[.97]">
-                <Cover album={a} className="shadow-lg" />
-                <p className="mt-2 line-clamp-2 text-[15px] font-semibold leading-snug">{a.title}</p>
-                <p className="truncate text-sm text-mute">
-                  {a.artist}
-                  {a.year ? ` · ${a.year}` : ""}
-                </p>
-              </button>
-              <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-paper backdrop-blur">
-                {a.kind}
-              </span>
-              {!logMode && (
-                <button
-                  onClick={() => setLogging(a)}
-                  aria-label={`Log ${a.title}`}
-                  className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-gold text-ink shadow-lg"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-                    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-                  </svg>
+        <div className="pb-6">
+          {artists.length > 0 && filter === "all" && (
+            <section className="pt-1">
+              <h2 className="px-5 text-sm font-semibold text-mute">Artists</h2>
+              <div className="no-scrollbar mt-3 flex gap-4 overflow-x-auto px-5 pb-1">
+                {artists.map((a) => (
+                  <Link key={a.id} href={`/artist/${a.id}`} onClick={() => remember(q.trim())} className="w-[84px] shrink-0 text-center">
+                    <ArtistImage artist={a} size={84} />
+                    <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-tight">{a.name}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {top && (
+            <section className="mt-5 px-5">
+              <h2 className="text-sm font-semibold text-mute">Top result</h2>
+              <div className="mt-3 flex items-center gap-4 rounded-3xl bg-panel p-3">
+                <button onClick={() => pick(top)} className="w-[104px] shrink-0 transition active:scale-[.97]" aria-label={`Open ${top.title}`}>
+                  <Cover album={top} className="shadow-lg" />
                 </button>
-              )}
-            </div>
-          ))}
-          {!loading && results.length === 0 && <p className="col-span-full pt-6 text-center text-mute">Nothing found. Try the artist&apos;s name.</p>}
+                <div className="min-w-0 flex-1">
+                  <button onClick={() => pick(top)} className="block w-full text-left">
+                    <p className="line-clamp-2 font-display text-[24px] leading-tight">{top.title}</p>
+                  </button>
+                  {top.artist_id ? (
+                    <Link href={`/artist/${top.artist_id}`} className="block truncate text-paper/80 underline-offset-2 hover:underline">
+                      {top.artist}
+                    </Link>
+                  ) : (
+                    <p className="truncate text-paper/80">{top.artist}</p>
+                  )}
+                  <p className="mt-0.5 text-sm text-mute">{[top.kind, top.year, top.track_count ? `${top.track_count} tracks` : null].filter(Boolean).join(" · ")}</p>
+                  <button
+                    onClick={() => setLogging(top)}
+                    className="mt-2 h-9 rounded-full bg-gold px-4 text-sm font-semibold text-ink"
+                  >
+                    {logMode ? "Rate & log" : "+ Log"}
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {rest.length > 0 && (
+            <section className="mt-5">
+              <h2 className="px-5 text-sm font-semibold text-mute">{filter === "EP" ? "EPs" : filter === "LP" ? "Albums" : "More results"}</h2>
+              <ul className="mt-1">
+                {rest.map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 px-5 py-2.5">
+                    <button onClick={() => pick(a)} className="flex min-w-0 flex-1 items-center gap-3 text-left transition active:opacity-70">
+                      <Cover album={a} className="w-14 shrink-0" rounded="rounded" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{a.title}</span>
+                        <span className="block truncate text-sm text-mute">
+                          {a.artist}
+                          {a.year ? ` · ${a.year}` : ""}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded bg-line px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-paper/80">{a.kind}</span>
+                    </button>
+                    <button
+                      onClick={() => setLogging(a)}
+                      aria-label={`Log ${a.title}`}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-panel text-gold"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+                        <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {!loading && albums.length === 0 && artists.length === 0 && (
+            <p className="px-5 pt-6 text-center text-mute">Nothing found. Check the spelling, or try just the artist&apos;s name.</p>
+          )}
         </div>
       )}
 

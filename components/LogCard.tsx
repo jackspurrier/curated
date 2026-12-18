@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useTransition } from "react";
 import type { FeedLog } from "@/lib/types";
-import { toggleLike } from "@/app/actions";
+import { LikeButton } from "./LikeButton";
+import { ShareButton } from "./ShareButton";
 import { Cover } from "./Cover";
 import { Stars } from "./Stars";
 import { Avatar } from "./Avatar";
@@ -18,9 +18,7 @@ export function timeAgo(iso: string) {
 }
 
 export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: string; showUser?: boolean }) {
-  const liked = log.log_likes.some((l) => l.user_id === meId);
-  const [state, setState] = useOptimistic({ liked, count: log.log_likes.length });
-  const [, start] = useTransition();
+  const replies = log.log_comments?.[0]?.count ?? 0;
   const mine = log.user_id === meId;
 
   return (
@@ -53,30 +51,21 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
           {log.relisten && <span className="text-xs text-mute">↻</span>}
           {!showUser && <span className="text-xs text-mute">{new Date(log.listened_on + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>}
         </div>
-        {log.review && <p className="mt-2 line-clamp-4 whitespace-pre-line text-[15px] leading-snug text-paper/90">{log.review}</p>}
-        {!mine && (
-          <button
-            onClick={() =>
-              start(async () => {
-                setState({ liked: !state.liked, count: state.count + (state.liked ? -1 : 1) });
-                await toggleLike(log.id, state.liked);
-              })
-            }
-            aria-pressed={state.liked}
-            className={`mt-2 -ml-1 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm ${state.liked ? "text-coral" : "text-mute"}`}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-              <path
-                d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.5 1.1 4.7 2.7 1.2-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"
-                fill={state.liked ? "currentColor" : "none"}
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-            </svg>
-            {state.count > 0 ? state.count : "Like"}
-          </button>
+        {log.review && (
+          <Link href={`/review/${log.id}`} className="mt-2 block">
+            <p className="line-clamp-4 whitespace-pre-line text-[15px] leading-snug text-paper/90">{log.review}</p>
+          </Link>
         )}
-        {mine && state.count > 0 && <p className="mt-2 text-sm text-mute">♥ {state.count}</p>}
+        <div className="mt-2 flex items-center gap-1">
+          <LikeButton logId={log.id} likes={log.log_likes} meId={meId} mine={mine} />
+          <Link href={`/review/${log.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm text-mute">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            </svg>
+            {replies > 0 ? replies : "Reply"}
+          </Link>
+          <ShareButton compact title={`${log.albums.title}: ${log.profiles.display_name}'s review`} text={`${log.profiles.display_name} on ${log.albums.title} by ${log.albums.artist}`} url={`/review/${log.id}`} label="Share review" />
+        </div>
       </div>
     </article>
   );
