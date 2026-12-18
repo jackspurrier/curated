@@ -7,6 +7,7 @@ import { Cover } from "@/components/Cover";
 import { LogCard } from "@/components/LogCard";
 import { Top4 } from "./Top4";
 import { CurateButton } from "@/components/CurateButton";
+import { ShareButton } from "@/components/ShareButton";
 import { PersonMenu } from "@/components/PersonMenu";
 import { AccountSettings } from "@/components/AccountSettings";
 import { AdminInvites, type PendingInvite } from "@/components/AdminInvites";
@@ -159,6 +160,14 @@ export default async function ProfilePage({
           )}
         </div>
         {person.bio && <p className="mt-3 text-paper/85">{person.bio}</p>}
+        <div className="-mt-1">
+          <ShareButton
+            title={`${person.display_name} on curated`}
+            text={isMe ? "My records on curated" : `${person.display_name}'s records on curated`}
+            url={`/u/${person.username}`}
+            label={isMe ? "Share my profile" : "Share profile"}
+          />
+        </div>
         {iBlocked && (
           <p className="mt-3 rounded-xl bg-panel px-4 py-3 text-sm text-mute">
             You&apos;ve blocked {person.display_name.split(" ")[0]}. You won&apos;t see their posts, and they can&apos;t reach you. Unblock from the ··· menu.

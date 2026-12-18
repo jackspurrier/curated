@@ -10,7 +10,13 @@ export default function Login() {
   const [message, setMessage] = useState("");
   const [code, setCode] = useState("");
   const [deleted, setDeleted] = useState(false);
-  useEffect(() => setDeleted(new URLSearchParams(window.location.search).has("deleted")), []);
+  const [next, setNext] = useState("/");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setDeleted(q.has("deleted"));
+    const n = q.get("next");
+    if (n && n.startsWith("/") && !n.startsWith("//")) setNext(n);
+  }, []);
 
   // Typing the code works even inside the home-screen app, where links open Safari instead.
   async function verify(e: React.FormEvent) {
@@ -18,7 +24,7 @@ export default function Login() {
     const supabase = createClient();
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
     if (error) setMessage("That code didn't work. Check it, or ask for a new one.");
-    else window.location.href = "/";
+    else window.location.href = next;
   }
 
   async function submit(e: React.FormEvent) {
@@ -33,7 +39,7 @@ export default function Login() {
     }
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     });
     if (error) {
       setState("error");
