@@ -47,7 +47,7 @@ export function AlbumActions({
             })
           }
           aria-pressed={listed}
-          aria-label={listed ? "On your up next list" : "Add to up next"}
+          aria-label={listed ? "Saved for later" : "Save for later"}
           className={`flex h-14 w-14 items-center justify-center rounded-2xl transition ${listed ? "bg-mint text-ink" : "bg-panel/80 text-paper backdrop-blur"}`}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
@@ -67,7 +67,7 @@ export function AlbumActions({
         </a>
       </div>
       <p className="mt-2 text-center text-xs text-mute">
-        {listed ? "Saved to your Up next" : "Bookmark to save it for later"} ·{" "}
+        {listed ? "Saved for later" : "Bookmark to save it for later"} ·{" "}
         <a href={spotifyUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
           Play on Spotify
         </a>{" "}

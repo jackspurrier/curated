@@ -49,7 +49,7 @@ export type FeedLog = Log & {
   replies?: Comment[];
 };
 
-export type Reaction = { user_id: string; emoji?: string };
+export type Reaction = { user_id: string; emoji?: string; profiles?: { display_name: string } | null };
 
 export type Comment = {
   id: string;

@@ -27,7 +27,7 @@ export default async function ProfilePage({
   const [{ data: logsData }, { data: queueData }] = await Promise.all([
     supabase
       .from("logs")
-      .select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji), log_comments(count)")
+      .select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments(count)")
       .eq("user_id", person.id)
       .order("listened_on", { ascending: false })
       .order("created_at", { ascending: false }),
@@ -51,7 +51,7 @@ export default async function ProfilePage({
   const tabs = [
     { key: "diary", label: "diary", n: logs.length },
     { key: "loved", label: "loved", n: lovedAlbums.length },
-    { key: "next", label: "up next", n: queue.length },
+    { key: "next", label: "saved", n: queue.length },
   ];
 
   return (
@@ -91,22 +91,28 @@ export default async function ProfilePage({
         <Top4 isMe={isMe} top={top4} options={[...uniqueAlbums.values()]} />
       </section>
 
-      {rated.length > 2 && (
-        <section className="mt-6 px-5">
-          <h2 className="text-sm font-semibold text-mute">ratings</h2>
-          <div className="mt-3 flex h-16 items-end gap-1">
+      {rated.length > 0 && (
+        <section className="mt-7 px-5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm text-mute">ratings</h2>
+            <p className="text-sm text-mute">
+              {rated.length} rated · avg <span className="text-paper">{avg!.toFixed(1)}</span>
+            </p>
+          </div>
+          <div className="mt-3 flex h-28 items-end gap-[3px]" role="img" aria-label={`Ratings spread: ${buckets.map((n, i) => `${(i + 1) / 2} stars ${n}`).join(", ")}`}>
             {buckets.map((n, i) => (
-              <div
-                key={i}
-                title={`${(i + 1) / 2}★: ${n}`}
-                className="flex-1 rounded-sm bg-gold/80"
-                style={{ height: `${n ? Math.max(6, (n / peak) * 64) : 3}px`, opacity: n ? 1 : 0.2 }}
-              />
+              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                {n > 0 && <span className="text-[11px] tabular-nums text-mute">{n}</span>}
+                <div className="w-full bg-paper" style={{ height: n ? `${Math.max(6, (n / peak) * 88)}px` : "2px", opacity: n ? 1 : 0.15 }} />
+              </div>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[11px] text-mute">
-            <span>½★</span>
-            <span>5★</span>
+          <div className="mt-1.5 flex gap-[3px] border-t border-paper pt-1.5 text-[10px] text-mute">
+            {buckets.map((_, i) => (
+              <span key={i} className="flex-1 text-center">
+                {i % 2 === 1 ? `${(i + 1) / 2}★` : ""}
+              </span>
+            ))}
           </div>
         </section>
       )}

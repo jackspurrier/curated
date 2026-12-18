@@ -27,8 +27,8 @@ export default async function UpNext() {
   return (
     <main>
       <header className="safe-top px-5 pt-4">
-        <h1 className="font-display text-[34px] leading-tight">up next</h1>
-        <p className="text-sm text-mute">Albums you&apos;ve saved to play. Log one and it drops off the list.</p>
+        <h1 className="font-display text-[34px] leading-tight">saved for later</h1>
+        <p className="text-sm text-mute">Albums you&apos;ve bookmarked to play. Log one and it drops off the list.</p>
       </header>
 
       {list.length === 0 ? (

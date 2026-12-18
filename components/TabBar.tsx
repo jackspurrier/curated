@@ -13,6 +13,11 @@ const icons = {
       <path d="M16 16l4 4" />
     </g>
   ),
+  saved: (
+    <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 3h12v18l-6-4-6 4z" />
+    </g>
+  ),
   bell: (
     <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3.5 13.5l2.6-7.2A1.5 1.5 0 017.5 5.3h9a1.5 1.5 0 011.4 1l2.6 7.2V18a1.5 1.5 0 01-1.5 1.5h-14A1.5 1.5 0 013.5 18z" />
@@ -32,6 +37,7 @@ export function TabBar({ username, unread = 0 }: { username: string; unread?: nu
   const tabs = [
     { href: "/", label: "home", icon: icons.feed, active: path === "/" },
     { href: "/search", label: "find & log", icon: icons.search, active: path.startsWith("/search") },
+    { href: "/listen", label: "saved", icon: icons.saved, active: path.startsWith("/listen") },
     { href: "/activity", label: "inbox", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
     { href: `/u/${username}`, label: "you", icon: icons.me, active: path === `/u/${username}` },
   ];
@@ -50,7 +56,7 @@ function Tab({ href, label, icon, active, badge = 0 }: { href: string; label: st
   return (
     <Link
       href={href}
-      className={`flex min-w-[64px] flex-col items-center gap-0.5 py-1 text-[11px] font-medium transition ${
+      className={`flex min-w-[56px] flex-col items-center gap-0.5 py-1 text-[11px] font-medium transition ${
         active ? "text-paper" : "text-mute"
       }`}
     >

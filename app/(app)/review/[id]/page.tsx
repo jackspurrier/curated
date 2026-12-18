@@ -17,7 +17,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const { supabase, profile } = await getMe();
   const [{ data: log }, { data: comments }] = await Promise.all([
-    supabase.from("logs").select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji)").eq("id", id).maybeSingle(),
+    supabase.from("logs").select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name))").eq("id", id).maybeSingle(),
     supabase.from("log_comments").select("*, profiles!log_comments_user_id_fkey(username, display_name, hue)").eq("log_id", id).order("created_at"),
   ]);
   if (!log || !profile) notFound();
