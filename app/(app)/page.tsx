@@ -7,6 +7,8 @@ import { Avatar } from "@/components/Avatar";
 import { Logo } from "@/components/Mark";
 import { timeAgo } from "@/lib/time";
 import { CurateButton } from "@/components/CurateButton";
+import { CircleToggle } from "@/components/CircleToggle";
+import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +27,9 @@ function greeting(name: string) {
 }
 
 export default async function Feed({ searchParams }: { searchParams: Promise<{ show?: string; circle?: string }> }) {
-  const { show, circle } = await searchParams;
+  const { show, circle: circleParam } = await searchParams;
+  // The switch remembers your last choice; a link can still say which view to open.
+  const circle = circleParam ?? (await cookies()).get("circle")?.value ?? "all";
   const onlyReviews = show === "reviews";
   const curatedOnly = circle === "curated";
   const { supabase, profile } = await getMe();
@@ -137,26 +141,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
           </div>
         </div>
         <div className="px-5 pb-3">
-          <div className="grid w-full grid-cols-2 rounded-full border border-line p-0.5 text-sm" role="tablist" aria-label="Whose posts">
-          {[
-            ["", "curators", "everyone in the group"],
-            ["curated", "curated", "only the curators you've picked"],
-          ].map(([k, label, hint]) => (
-            <Link
-              key={k}
-              role="tab"
-              aria-selected={(circle ?? "") === k}
-              title={hint}
-              href={`/?${new URLSearchParams({ ...(k ? { circle: k } : {}), ...(show ? { show } : {}) })}`}
-              scroll={false}
-              replace
-              className={`flex h-9 items-center justify-center rounded-full px-4 font-medium ${(circle ?? "") === k ? "bg-paper text-ink" : "text-mute"}`}
-            >
-              {label}
-              {k === "curated" && curatedIds.size > 0 && <span className="ml-1 tabular-nums opacity-60">{curatedIds.size}</span>}
-            </Link>
-          ))}
-        </div>
+          <CircleToggle circle={curatedOnly ? "curated" : "all"} show={show} count={curatedIds.size} />
         </div>
       </header>
 
@@ -306,7 +291,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-[22px]">latest</h2>
             <Link
-              href={`/?${new URLSearchParams({ ...(circle ? { circle } : {}), ...(onlyReviews ? {} : { show: "reviews" }) })}`}
+              href={`/?${new URLSearchParams({ circle, ...(onlyReviews ? {} : { show: "reviews" }) })}`}
               scroll={false}
               replace
               aria-pressed={onlyReviews}
