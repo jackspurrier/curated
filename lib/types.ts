@@ -19,6 +19,7 @@ export type Profile = {
   hue: number;
   top4: string[];
   onboarded: boolean;
+  activity_seen_at?: string;
 };
 
 export type Log = {

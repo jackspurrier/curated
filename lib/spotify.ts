@@ -25,20 +25,36 @@ async function token(): Promise<string | null> {
   return cached.token;
 }
 
-/** Find the album's own Spotify page, if keys are set. Falls back to a search link. */
-export async function findSpotifyUrl(a: Pick<Album, "title" | "artist">): Promise<string> {
+/** Spotify's own search, used only when Spotify keys are set in Vercel. */
+async function viaSpotify(a: Pick<Album, "title" | "artist">): Promise<string | null> {
+  const t = await token();
+  if (!t) return null;
+  const q = `album:${a.title} artist:${a.artist}`;
+  const res = await fetch(`https://api.spotify.com/v1/search?type=album&limit=1&q=${encodeURIComponent(q)}`, {
+    headers: { Authorization: `Bearer ${t}` },
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { albums?: { items?: { external_urls?: { spotify?: string } }[] } };
+  return json.albums?.items?.[0]?.external_urls?.spotify ?? null;
+}
+
+/** Odesli (song.link) matches the Apple Music album to its Spotify page. Free, no keys. */
+async function viaOdesli(appleId: string): Promise<string | null> {
+  const res = await fetch(
+    `https://api.song.link/v1-alpha.1/links?platform=itunes&type=album&id=${encodeURIComponent(appleId)}&userCountry=GB`,
+    { signal: AbortSignal.timeout(4000) }
+  );
+  if (!res.ok) return null;
+  const json = (await res.json()) as { linksByPlatform?: { spotify?: { url?: string } } };
+  return json.linksByPlatform?.spotify?.url ?? null;
+}
+
+/** The album's own Spotify page, or null if it can't be found (the page then falls back to a search). */
+export async function findSpotifyUrl(a: Pick<Album, "id" | "title" | "artist">): Promise<string | null> {
   try {
-    const t = await token();
-    if (!t) return spotifySearchUrl(a);
-    const q = `album:${a.title} artist:${a.artist}`;
-    const res = await fetch(
-      `https://api.spotify.com/v1/search?type=album&limit=1&q=${encodeURIComponent(q)}`,
-      { headers: { Authorization: `Bearer ${t}` }, next: { revalidate: 86400 } }
-    );
-    if (!res.ok) return spotifySearchUrl(a);
-    const json = (await res.json()) as { albums?: { items?: { external_urls?: { spotify?: string } }[] } };
-    return json.albums?.items?.[0]?.external_urls?.spotify ?? spotifySearchUrl(a);
+    return (await viaSpotify(a)) ?? (await viaOdesli(a.id));
   } catch {
-    return spotifySearchUrl(a);
+    return null;
   }
 }

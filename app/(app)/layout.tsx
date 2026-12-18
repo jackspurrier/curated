@@ -3,7 +3,7 @@ import { getMe } from "@/lib/supabase/server";
 import { TabBar } from "@/components/TabBar";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile } = await getMe();
+  const { supabase, user, profile } = await getMe();
   if (!user) redirect("/login");
   if (!profile) {
     // Signed in but not on the invite list (RLS hides their profile).
@@ -18,10 +18,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
   if (!profile.onboarded) redirect("/welcome");
+  const { data: unread } = await supabase.rpc("unread_activity");
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-28">
       {children}
-      <TabBar username={profile.username} />
+      <TabBar username={profile.username} unread={typeof unread === "number" ? unread : 0} />
     </div>
   );
 }

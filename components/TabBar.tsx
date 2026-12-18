@@ -13,9 +13,10 @@ const icons = {
       <path d="M16 16l4 4" />
     </g>
   ),
-  list: (
+  bell: (
     <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 3h12v18l-6-4-6 4z" />
+      <path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2.2 2.2 0 004 0" />
     </g>
   ),
   me: (
@@ -26,12 +27,12 @@ const icons = {
   ),
 };
 
-export function TabBar({ username }: { username: string }) {
+export function TabBar({ username, unread = 0 }: { username: string; unread?: number }) {
   const path = usePathname();
   const tabs = [
     { href: "/", label: "Friends", icon: icons.feed, active: path === "/" },
     { href: "/search", label: "Search", icon: icons.search, active: path.startsWith("/search") },
-    { href: "/listen", label: "Up next", icon: icons.list, active: path.startsWith("/listen") },
+    { href: "/activity", label: "Activity", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
     { href: `/u/${username}`, label: "You", icon: icons.me, active: path === `/u/${username}` },
   ];
   return (
@@ -57,7 +58,7 @@ export function TabBar({ username }: { username: string }) {
   );
 }
 
-function Tab({ href, label, icon, active }: { href: string; label: string; icon: React.ReactNode; active: boolean }) {
+function Tab({ href, label, icon, active, badge = 0 }: { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number }) {
   return (
     <Link
       href={href}
@@ -65,10 +66,18 @@ function Tab({ href, label, icon, active }: { href: string; label: string; icon:
         active ? "text-paper" : "text-mute"
       }`}
     >
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
-        {icon}
-      </svg>
+      <span className="relative">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
+          {icon}
+        </svg>
+        {badge > 0 && (
+          <span className="absolute -right-2 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-coral px-1 text-[10px] font-bold text-ink ring-2 ring-ink">
+            {badge > 9 ? "9+" : badge}
+          </span>
+        )}
+      </span>
       {label}
+      {badge > 0 && <span className="sr-only">, {badge} new</span>}
     </Link>
   );
 }

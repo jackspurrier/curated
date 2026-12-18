@@ -21,7 +21,10 @@ export async function ensureAlbum(id: string) {
   const { data: existing } = await supabase.from("albums").select("*").eq("id", id).maybeSingle();
   if (existing) {
     const patch: Record<string, string> = {};
-    if (!existing.spotify_url) patch.spotify_url = await findSpotifyUrl(existing);
+    if (!existing.spotify_url) {
+      const url = await findSpotifyUrl(existing);
+      if (url) patch.spotify_url = url;
+    }
     if (!existing.artist_id) {
       const fresh = await lookupAlbum(id);
       if (fresh?.artist_id) patch.artist_id = fresh.artist_id;

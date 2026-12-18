@@ -20,6 +20,7 @@ create table if not exists public.profiles (
   hue int not null default 30,
   top4 text[] not null default '{}',
   onboarded boolean not null default false,
+  activity_seen_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
 
@@ -203,6 +204,34 @@ drop policy if exists "own listen insert" on public.listen_list;
 create policy "own listen insert" on public.listen_list for insert with check (public.is_member() and user_id = auth.uid());
 drop policy if exists "own listen delete" on public.listen_list;
 create policy "own listen delete" on public.listen_list for delete using (user_id = auth.uid());
+
+-- Activity: likes and replies on your reviews, and replies in threads you've joined.
+create or replace function public.my_activity(max_rows int default 60)
+returns table (kind text, at timestamptz, log_id uuid, actor_username text, actor_name text, actor_hue int,
+               album_title text, album_art text, body text, on_mine boolean)
+language sql stable security invoker set search_path = public as $$
+  with me as (select auth.uid() as id),
+  joined as (select distinct c.log_id from log_comments c, me where c.user_id = me.id)
+  select * from (
+    select 'like'::text, ll.created_at, l.id, p.username, p.display_name, p.hue, a.title, a.artwork_url, null::text, true
+    from log_likes ll join logs l on l.id = ll.log_id join profiles p on p.id = ll.user_id join albums a on a.id = l.album_id, me
+    where l.user_id = me.id and ll.user_id <> me.id
+    union all
+    select 'reply'::text, c.created_at, l.id, p.username, p.display_name, p.hue, a.title, a.artwork_url, c.body, (l.user_id = me.id)
+    from log_comments c join logs l on l.id = c.log_id join profiles p on p.id = c.user_id join albums a on a.id = l.album_id, me
+    where c.user_id <> me.id and (l.user_id = me.id or c.log_id in (select log_id from joined))
+  ) t
+  order by 2 desc
+  limit max_rows;
+$$;
+
+create or replace function public.unread_activity() returns int
+language sql stable security invoker set search_path = public as $$
+  select count(*)::int from public.my_activity(100) a, public.profiles p
+  where p.id = auth.uid() and a.at > p.activity_seen_at;
+$$;
+revoke execute on function public.my_activity(int) from anon;
+revoke execute on function public.unread_activity() from anon;
 
 -- Trigger functions aren't for calling directly.
 revoke execute on function public.enforce_invite() from public, anon, authenticated;
