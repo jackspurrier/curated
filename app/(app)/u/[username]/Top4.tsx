@@ -32,7 +32,7 @@ export function Top4({ isMe, top, options }: { isMe: boolean; top: Album[]; opti
                 aria-pressed={n >= 0}
                 aria-label={a.title}
               >
-                <Cover album={a} className={n >= 0 ? "ring-2 ring-gold" : "opacity-70"} />
+                <Cover album={a} className={n >= 0 ? "ring-2 ring-gold" : "opacity-70"} thumb />
                 {n >= 0 && (
                   <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-gold text-xs font-bold text-ink">
                     {n + 1}
@@ -70,7 +70,7 @@ export function Top4({ isMe, top, options }: { isMe: boolean; top: Album[]; opti
       {slots.map((a, i) =>
         a ? (
           <Link key={a.id} href={`/album/${a.id}`}>
-            <Cover album={a} className="shadow-lg" />
+            <Cover album={a} className="shadow-lg" thumb />
           </Link>
         ) : (
           <button

@@ -16,10 +16,8 @@ export const dynamic = "force-dynamic";
 export default async function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, profile } = await getMe();
-  const album = (await ensureAlbum(id)) as Album | null;
-  if (!album || !profile) notFound();
-
-  const [{ data: logsData }, { data: queue }] = await Promise.all([
+  const [albumRow, { data: logsData }, { data: queue }] = await Promise.all([
+    ensureAlbum(id),
     supabase
       .from("logs")
       .select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id), log_comments(count)")
@@ -27,6 +25,8 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
       .order("created_at", { ascending: false }),
     supabase.from("listen_list").select("user_id, profiles(display_name, hue, username)").eq("album_id", id),
   ]);
+  const album = albumRow as Album | null;
+  if (!album || !profile) notFound();
   const logs = (logsData ?? []) as FeedLog[];
   const queued = (queue ?? []) as unknown as { user_id: string; profiles: { display_name: string; hue: number; username: string } }[];
 

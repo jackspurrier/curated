@@ -81,7 +81,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
           </div>
           {fav && groupFavourite && (
             <Link href={`/album/${fav.id}`} className="mt-2 flex items-center gap-3 rounded-2xl bg-black/30 p-2 pr-4 backdrop-blur">
-              <Cover album={fav} className="w-12 shrink-0" rounded="rounded" />
+              <Cover album={fav} className="w-12 shrink-0" rounded="rounded" thumb />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs text-mute">Friends&apos; favourite</span>
                 <span className="block truncate font-semibold">{fav.title}</span>
@@ -112,7 +112,7 @@ function Discography({ title, albums, stats }: { title: string; albums: Album[];
           return (
             <Link key={a.id} href={`/album/${a.id}`} className="block transition active:scale-[.97]">
               <div className="relative">
-                <Cover album={a} className="shadow-lg" />
+                <Cover album={a} className="shadow-lg" thumb />
                 {s?.minelogged && (
                   <span className="absolute right-2 top-2 rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-ink">
                     {s.mine ? `★ ${s.mine}` : "✓"}

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { lookupAlbum } from "@/lib/itunes";
@@ -8,39 +9,46 @@ import { findSpotifyUrl } from "@/lib/spotify";
 
 async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  return { supabase, user };
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub as string | undefined;
+  if (!id) redirect("/login");
+  return { supabase, user: { id } };
 }
 
-/** Make sure an album is in the shared cache. Returns the album row. */
+/**
+ * Make sure an album is in the shared cache. Returns the album row.
+ * Slow extras (the Spotify link, the artist id) are filled in after the page has been sent.
+ */
 export async function ensureAlbum(id: string) {
   const supabase = await createClient();
   const { data: existing } = await supabase.from("albums").select("*").eq("id", id).maybeSingle();
   if (existing) {
-    const patch: Record<string, string> = {};
-    if (!existing.spotify_url) {
-      const url = await findSpotifyUrl(existing);
-      if (url) patch.spotify_url = url;
-    }
-    if (!existing.artist_id) {
-      const fresh = await lookupAlbum(id);
-      if (fresh?.artist_id) patch.artist_id = fresh.artist_id;
-    }
-    if (Object.keys(patch).length) {
-      await supabase.from("albums").update(patch).eq("id", id);
-      Object.assign(existing, patch);
-    }
+    if (existing.spotify_url == null || !existing.artist_id) after(() => backfillAlbum(supabase, existing));
     return existing;
   }
   const album = await lookupAlbum(id);
   if (!album) return null;
-  const spotify_url = await findSpotifyUrl(album);
-  const row = { ...album, spotify_url };
+  const row = { ...album, spotify_url: null };
   await supabase.from("albums").upsert(row);
+  after(() => backfillAlbum(supabase, row));
   return row;
+}
+
+// Takes the client made during the request: cookies can't be read once the page has been sent.
+async function backfillAlbum(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  a: { id: string; title: string; artist: string; spotify_url?: string | null; artist_id?: string | null }
+) {
+  const patch: Record<string, string> = {};
+  if (a.spotify_url == null) {
+    // "" means "looked, found nothing": the page then uses a Spotify search, and we don't look again.
+    patch.spotify_url = (await findSpotifyUrl(a)) ?? "";
+  }
+  if (!a.artist_id) {
+    const fresh = await lookupAlbum(a.id);
+    if (fresh?.artist_id) patch.artist_id = fresh.artist_id;
+  }
+  if (Object.keys(patch).length) await supabase.from("albums").update(patch).eq("id", a.id);
 }
 
 export type LogInput = {

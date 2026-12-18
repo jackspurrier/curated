@@ -149,7 +149,7 @@ function Grid({ albums }: { albums: Album[] }) {
     <div className="grid grid-cols-3 gap-3 px-5 pt-4">
       {albums.map((a) => (
         <Link key={a.id} href={`/album/${a.id}`}>
-          <Cover album={a} className="shadow-md" />
+          <Cover album={a} className="shadow-md" thumb />
         </Link>
       ))}
     </div>

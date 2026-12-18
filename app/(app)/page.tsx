@@ -11,12 +11,13 @@ const SELECT = "*, profiles(username, display_name, hue), albums(*), log_likes(u
 
 export default async function Feed() {
   const { supabase, profile } = await getMe();
-  const { data } = await supabase.from("logs").select(SELECT).order("created_at", { ascending: false }).limit(60);
-  const logs = (data ?? []) as FeedLog[];
-
-  // "Popular with friends" — most logged this month.
+  // "Popular with friends" is what's been logged most this month.
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
-  const { data: recent } = await supabase.from("logs").select("album_id, rating, albums(*)").gte("created_at", since).limit(500);
+  const [{ data }, { data: recent }] = await Promise.all([
+    supabase.from("logs").select(SELECT).order("created_at", { ascending: false }).limit(40),
+    supabase.from("logs").select("album_id, rating, albums(id, title, artist, artwork_url, kind, year)").gte("created_at", since).limit(400),
+  ]);
+  const logs = (data ?? []) as FeedLog[];
   const tally = new Map<string, { album: FeedLog["albums"]; n: number; sum: number; rated: number }>();
   for (const r of (recent ?? []) as unknown as { album_id: string; rating: number | null; albums: FeedLog["albums"] }[]) {
     const t = tally.get(r.album_id) ?? { album: r.albums, n: 0, sum: 0, rated: 0 };
@@ -56,7 +57,7 @@ export default async function Feed() {
           <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-2">
             {popular.map((p) => (
               <Link key={p.album.id} href={`/album/${p.album.id}`} className="w-[128px] shrink-0 snap-start">
-                <Cover album={p.album} className="shadow-lg" />
+                <Cover album={p.album} className="shadow-lg" thumb />
                 <p className="mt-2 truncate text-sm font-semibold">{p.album.title}</p>
                 <p className="truncate text-xs text-mute">
                   {p.n} {p.n === 1 ? "listen" : "listens"}

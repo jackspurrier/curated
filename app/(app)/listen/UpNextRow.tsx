@@ -19,7 +19,7 @@ export function UpNextRow({ album }: { album: Album }) {
   return (
     <div className="flex items-center gap-4 px-5 py-3">
       <Link href={`/album/${album.id}`} className="w-16 shrink-0">
-        <Cover album={album} />
+        <Cover album={album} thumb />
       </Link>
       <Link href={`/album/${album.id}`} className="min-w-0 flex-1">
         <p className="truncate font-semibold">{album.title}</p>

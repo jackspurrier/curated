@@ -16,7 +16,7 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
   return (
     <article className="flex gap-4 border-b border-line/60 px-5 py-5">
       <Link href={`/album/${log.album_id}`} className="w-[84px] shrink-0">
-        <Cover album={log.albums} className="shadow-lg" />
+        <Cover album={log.albums} className="shadow-lg" thumb />
       </Link>
       <div className="min-w-0 flex-1">
         {showUser && (

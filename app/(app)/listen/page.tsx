@@ -52,7 +52,7 @@ export default async function UpNext() {
           <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
             {friendPicks.map((r) => (
               <Link key={r.album_id} href={`/album/${r.album_id}`} className="w-[120px] shrink-0">
-                <Cover album={r.albums} className="shadow-lg" />
+                <Cover album={r.albums} className="shadow-lg" thumb />
                 <p className="mt-2 truncate text-sm font-semibold">{r.albums.title}</p>
                 <p className="truncate text-xs text-mute">saved by {r.profiles.display_name}</p>
               </Link>
