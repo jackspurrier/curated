@@ -234,7 +234,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Popular ---- */}
       {popular.length > 1 && (
         <section className="mt-7">
-          <h2 className="px-5 font-display text-[22px]">on repeat</h2>
+          <h2 className="px-5 font-display text-[22px]">wheel up</h2>
           <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
             {popular.map((p) => (
               <Link key={p.album.id} href={`/album/${p.album.id}`} className="w-[116px] shrink-0 snap-start">
