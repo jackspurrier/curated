@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { getMe } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/time";
+import { labelFor } from "@/lib/emoji";
 
 export const dynamic = "force-dynamic";
 
@@ -103,9 +104,9 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
 function verb(i: Item) {
   switch (i.kind) {
     case "like":
-      return `reacted ${i.body ?? "❤️"} to your review of`;
+      return `reacted ${i.body ?? "🔥"} ${labelFor(i.body ?? "🔥")} to your review of`;
     case "reply_reaction":
-      return `reacted ${(i.body ?? "❤️").split(" ")[0]} to your reply on`;
+      return `reacted ${(i.body ?? "🔥").split(" ")[0]} ${labelFor((i.body ?? "🔥").split(" ")[0])} to your reply on`;
     case "reply":
       return i.on_mine ? "replied to your review of" : "also replied on";
     case "mention":

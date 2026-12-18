@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Reaction } from "@/lib/types";
-import { EMOJIS } from "@/lib/emoji";
+import { EMOJIS, labelFor } from "@/lib/emoji";
 import { toggleReaction, toggleCommentReaction } from "@/app/actions";
 
 type R = { user_id: string; emoji: string; name: string };
 
 const toList = (rs: Reaction[], meId: string): R[] =>
-  rs.map((r) => ({ user_id: r.user_id, emoji: r.emoji ?? "❤️", name: r.user_id === meId ? "You" : r.profiles?.display_name ?? "A curator" }));
+  rs.map((r) => ({ user_id: r.user_id, emoji: r.emoji ?? "🔥", name: r.user_id === meId ? "You" : r.profiles?.display_name ?? "A curator" }));
 
 /**
  * Emoji reactions. Tap a reaction to see who left it (and add or remove yours);
@@ -79,7 +79,7 @@ export function Reactions({
               setShowing(showing === e ? null : e);
             }}
             aria-expanded={showing === e}
-            aria-label={`${e} from ${who.map((w) => w.name).join(", ")}`}
+            aria-label={`${labelFor(e)} from ${who.map((w) => w.name).join(", ")}`}
             className={`inline-flex items-center gap-1 rounded-full border transition active:scale-95 ${chip} ${
               mine ? "border-paper bg-paper/[.06] text-paper" : "border-line bg-panel text-paper/85"
             }`}
@@ -89,10 +89,16 @@ export function Reactions({
           </button>
         ))}
         {picking ? (
-          <div className="inline-flex animate-fade items-center gap-0.5 rounded-full border border-line bg-panel px-1" role="group" aria-label="Pick a reaction">
+          <div className="inline-flex animate-fade items-center gap-0.5 rounded-2xl border border-line bg-panel px-1 py-0.5" role="group" aria-label="Pick a reaction">
             {EMOJIS.map((e) => (
-              <button key={e} onClick={() => toggle(e)} className="flex h-9 w-9 items-center justify-center rounded-full text-lg transition active:scale-90" aria-label={`React ${e}`}>
-                {e}
+              <button
+                key={e}
+                onClick={() => toggle(e)}
+                className="flex w-[46px] flex-col items-center justify-center rounded-xl py-1 transition active:scale-90"
+                aria-label={`React ${labelFor(e)}`}
+              >
+                <span className="text-lg leading-none">{e}</span>
+                <span className="mt-0.5 text-[9px] leading-none text-mute">{labelFor(e)}</span>
               </button>
             ))}
             <button onClick={() => setPicking(false)} className="h-9 w-7 text-sm text-mute" aria-label="Close">
@@ -123,7 +129,7 @@ export function Reactions({
         <div className="absolute left-0 top-full z-30 mt-2 w-64 animate-fade rounded-xl border border-line bg-panel p-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,.25)]">
           <p className="text-sm text-mute">
             <span className="mr-1 text-base">{open.e}</span>
-            reacted by
+            <span className="text-paper">{labelFor(open.e)}</span> · from
           </p>
           <ul className="mt-1.5 space-y-1">
             {open.who.map((w) => (
@@ -139,7 +145,7 @@ export function Reactions({
             }}
             className="mt-3 h-9 w-full rounded-full border border-line text-sm"
           >
-            {open.mine ? `Remove my ${open.e}` : `Add my ${open.e}`}
+            {open.mine ? `Remove my ${open.e}` : `Add my ${open.e} ${labelFor(open.e)}`}
           </button>
         </div>
       )}
