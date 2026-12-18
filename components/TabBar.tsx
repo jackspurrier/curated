@@ -36,7 +36,7 @@ export function TabBar({ username, unread = 0 }: { username: string; unread?: nu
   const path = usePathname();
   const tabs = [
     { href: "/", label: "home", icon: icons.feed, active: path === "/" },
-    { href: "/search", label: "find & log", icon: icons.search, active: path.startsWith("/search") },
+    { href: "/search", label: "crate dig", icon: icons.search, active: path.startsWith("/search") },
     { href: "/listen", label: "saved", icon: icons.saved, active: path.startsWith("/listen") },
     { href: "/activity", label: "inbox", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
     { href: `/u/${username}`, label: "you", icon: icons.me, active: path === `/u/${username}` },

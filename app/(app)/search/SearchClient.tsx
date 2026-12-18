@@ -97,7 +97,7 @@ export function SearchClient() {
   return (
     <main>
       <header className="safe-top sticky top-0 z-20 bg-ink/90 px-5 pb-3 backdrop-blur-xl">
-        <h1 className="pt-3 font-display text-[34px] leading-tight">{logMode ? "what did you play?" : "find & log"}</h1>
+        <h1 className="pt-3 font-display text-[34px] leading-tight">{logMode ? "what did you play?" : "crate dig"}</h1>
         <div className="relative mt-3">
           <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-mute" width="20" height="20" viewBox="0 0 24 24" aria-hidden>
             <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
