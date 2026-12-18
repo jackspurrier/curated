@@ -39,6 +39,7 @@ export type Log = {
   city?: string | null;
   country?: string | null;
   season?: "spring" | "summer" | "autumn" | "winter" | null;
+  top_tracks?: string[];
 };
 
 export type Artist = {
@@ -65,4 +66,5 @@ export type Comment = {
   body: string;
   created_at: string;
   profiles: Pick<Profile, "username" | "display_name" | "hue">;
+  comment_reactions?: Reaction[];
 };

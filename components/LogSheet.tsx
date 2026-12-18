@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Album, Log } from "@/lib/types";
-import { saveLog, deleteLog } from "@/app/actions";
+import { saveLog, deleteLog, albumTracks } from "@/app/actions";
 import { Cover } from "./Cover";
 import { StarInput } from "./Stars";
 import { MentionField } from "./Mentions";
@@ -32,6 +32,18 @@ export function LogSheet({
   const [review, setReview] = useState(existing?.review ?? "");
   const [date, setDate] = useState(existing?.listened_on ?? today);
   const [relisten, setRelisten] = useState(existing?.relisten ?? false);
+  // Favourite tracks: hidden behind a small link; tap up to three, in order.
+  const [tracks, setTracks] = useState<string[]>(existing?.top_tracks ?? []);
+  const [showTracks, setShowTracks] = useState(false);
+  const [trackList, setTrackList] = useState<string[] | null>(null);
+  const [typed, setTyped] = useState("");
+  useEffect(() => {
+    if (!showTracks || trackList) return;
+    albumTracks(album.id).then(setTrackList).catch(() => setTrackList([]));
+  }, [showTracks, trackList, album.id]);
+  function toggleTrack(t: string) {
+    setTracks((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : cur.length < 3 ? [...cur, t] : cur));
+  }
   // Where it was rated: kept from an earlier save, or picked up (city-level) for a new one. One tap removes it.
   const [place, setPlace] = useState<{ city: string; country: string | null; lat: number | null } | null>(
     existing?.city ? { city: existing.city, country: existing.country ?? null, lat: null } : null
@@ -75,6 +87,7 @@ export function LogSheet({
         city: place?.city ?? null,
         country: place?.country ?? null,
         lat: place?.lat ?? null,
+        topTracks: tracks,
       });
       if (res?.error) return setError(res.error);
       router.refresh();
@@ -173,6 +186,71 @@ export function LogSheet({
             className="w-full resize-none rounded-2xl border border-line bg-ink p-4 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
           />
         </div>
+
+        {!showTracks ? (
+          <button onClick={() => setShowTracks(true)} className="mt-3 text-sm text-mute underline-offset-2 hover:underline">
+            {tracks.length ? `♫ ${tracks.map((t, i) => `${i + 1}. ${t}`).join("  ")} · edit` : "+ favourite tracks"}
+          </button>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-line p-3">
+            <div className="flex items-baseline justify-between">
+              <p className="text-sm text-mute">favourite tracks · tap up to three, in order</p>
+              <button onClick={() => setShowTracks(false)} className="text-sm text-mute">
+                done
+              </button>
+            </div>
+            {trackList === null ? (
+              <p className="py-3 text-sm text-mute">Loading tracks…</p>
+            ) : trackList.length > 0 ? (
+              <ul className="mt-2 max-h-56 overflow-y-auto">
+                {trackList.map((t, i) => {
+                  const n = tracks.indexOf(t);
+                  return (
+                    <li key={`${i}-${t}`}>
+                      <button onClick={() => toggleTrack(t)} aria-pressed={n >= 0} className="flex w-full items-center gap-3 py-2 text-left text-[15px]">
+                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums ${n >= 0 ? "bg-paper text-ink" : "text-mute"}`}>
+                          {n >= 0 ? n + 1 : i + 1}
+                        </span>
+                        <span className={`min-w-0 flex-1 truncate ${n >= 0 ? "" : "text-paper/80"}`}>{t}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <form
+                className="mt-2 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (typed.trim()) toggleTrack(typed.trim());
+                  setTyped("");
+                }}
+              >
+                <label htmlFor="track" className="sr-only">
+                  Track name
+                </label>
+                <input
+                  id="track"
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  placeholder={tracks.length >= 3 ? "Three picked" : "Type a track name"}
+                  disabled={tracks.length >= 3}
+                  className="h-10 min-w-0 flex-1 rounded-full border border-line bg-ink px-4 text-[15px] focus:border-paper focus:outline-none"
+                />
+                <button className="h-10 rounded-full border border-line px-4 text-sm">add</button>
+              </form>
+            )}
+            {tracks.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {tracks.map((t, i) => (
+                  <button key={t} onClick={() => toggleTrack(t)} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-paper px-3 text-sm text-ink" aria-label={`Remove ${t}`}>
+                    {i + 1}. <span className="max-w-[10rem] truncate">{t}</span> <span aria-hidden className="opacity-60">✕</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {error && <p className="mt-2 text-sm text-coral">{error}</p>}
 

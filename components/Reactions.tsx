@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Reaction } from "@/lib/types";
 import { EMOJIS } from "@/lib/emoji";
-import { toggleReaction } from "@/app/actions";
+import { toggleReaction, toggleCommentReaction } from "@/app/actions";
 
 type R = { user_id: string; emoji: string; name: string };
 
@@ -14,7 +14,19 @@ const toList = (rs: Reaction[], meId: string): R[] =>
  * Emoji reactions. Tap a reaction to see who left it (and add or remove yours);
  * tap the smiley to add a new one.
  */
-export function Reactions({ logId, reactions, meId, size = "md" }: { logId: string; reactions: Reaction[]; meId: string; size?: "md" | "lg" }) {
+export function Reactions({
+  logId,
+  commentId,
+  reactions,
+  meId,
+  size = "md",
+}: {
+  logId?: string;
+  commentId?: string;
+  reactions: Reaction[];
+  meId: string;
+  size?: "sm" | "md" | "lg";
+}) {
   const [list, setList] = useState<R[]>(() => toList(reactions, meId));
   const [picking, setPicking] = useState(false);
   const [showing, setShowing] = useState<string | null>(null);
@@ -50,10 +62,10 @@ export function Reactions({ logId, reactions, meId, size = "md" }: { logId: stri
       navigator.vibrate?.(8);
       setTimeout(() => setPopped(null), 350);
     }
-    start(() => toggleReaction(logId, emoji, mine));
+    start(() => (commentId ? toggleCommentReaction(commentId, emoji, mine) : toggleReaction(logId!, emoji, mine)));
   }
 
-  const chip = size === "lg" ? "h-10 px-3 text-base" : "h-8 px-2.5 text-sm";
+  const chip = size === "lg" ? "h-10 px-3 text-base" : size === "sm" ? "h-7 px-2 text-xs" : "h-8 px-2.5 text-sm";
   const open = groups.find((g) => g.e === showing);
 
   return (
@@ -96,13 +108,13 @@ export function Reactions({ logId, reactions, meId, size = "md" }: { logId: stri
             aria-label="Add a reaction"
             className={`inline-flex items-center gap-1 rounded-full border border-dashed border-line text-mute transition active:scale-95 ${chip}`}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+            <svg width={size === "sm" ? 13 : 16} height={size === "sm" ? 13 : 16} viewBox="0 0 24 24" aria-hidden>
               <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <circle cx="12" cy="12" r="8.5" />
                 <path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8M9 9.8v.4M15 9.8v.4" />
               </g>
             </svg>
-            {groups.length === 0 && <span>react</span>}
+            {groups.length === 0 && size !== "sm" && <span>react</span>}
           </button>
         )}
       </div>

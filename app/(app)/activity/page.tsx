@@ -7,7 +7,7 @@ import { timeAgo } from "@/lib/time";
 export const dynamic = "force-dynamic";
 
 type Item = {
-  kind: "like" | "reply" | "mention" | "suggestion" | "suggestion_listened" | "curated";
+  kind: "like" | "reply_reaction" | "reply" | "mention" | "suggestion" | "suggestion_listened" | "curated";
   at: string;
   log_id: string | null;
   album_id: string | null;
@@ -82,7 +82,9 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
                   {i.kind === "suggestion_listened" && i.rating ? <span className="text-mute"> · ★ {Number(i.rating)}</span> : null}
                 </span>
                 {i.kind !== "like" && i.body && (
-                  <span className="mt-0.5 line-clamp-2 block text-[15px] text-paper/75">&ldquo;{i.body}&rdquo;</span>
+                  <span className="mt-0.5 line-clamp-2 block text-[15px] text-paper/75">
+                    &ldquo;{i.kind === "reply_reaction" ? i.body.split(" ").slice(1).join(" ") : i.body}&rdquo;
+                  </span>
                 )}
                 <span className="mt-0.5 block text-xs text-mute">{timeAgo(i.at)}</span>
               </span>
@@ -102,6 +104,8 @@ function verb(i: Item) {
   switch (i.kind) {
     case "like":
       return `reacted ${i.body ?? "❤️"} to your review of`;
+    case "reply_reaction":
+      return `reacted ${(i.body ?? "❤️").split(" ")[0]} to your reply on`;
     case "reply":
       return i.on_mine ? "replied to your review of" : "also replied on";
     case "mention":
@@ -119,6 +123,8 @@ function badge(i: Item) {
   switch (i.kind) {
     case "like":
       return (i.body ?? "♥").slice(0, 2);
+    case "reply_reaction":
+      return (i.body ?? "♥").split(" ")[0];
     case "reply":
       return "”";
     case "mention":

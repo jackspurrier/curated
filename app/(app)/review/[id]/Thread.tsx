@@ -7,6 +7,7 @@ import { addComment, deleteComment } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
 import { MentionField, RichText } from "@/components/Mentions";
 import { ReportSheet } from "@/components/ReportSheet";
+import { Reactions } from "@/components/Reactions";
 import { timeAgo } from "@/lib/time";
 
 export function Thread({
@@ -82,6 +83,9 @@ export function Thread({
               <p className="mt-0.5 whitespace-pre-line text-[15px] leading-snug text-paper/90">
                 <RichText text={c.body} />
               </p>
+              <div className="mt-1.5">
+                <Reactions commentId={c.id} reactions={c.comment_reactions ?? []} meId={meId} size="sm" />
+              </div>
             </div>
             {c.user_id !== meId && (
               <button aria-label={`Report reply from ${c.profiles.display_name}`} onClick={() => setReporting(c)} className="h-8 w-8 shrink-0 text-mute">

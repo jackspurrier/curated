@@ -78,6 +78,12 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
               </div>
             ) : null}
             {(log.season || log.city) && <p className="mt-1 text-xs text-mute">{[log.season, log.city].filter(Boolean).join(" · ")}</p>}
+            {log.top_tracks && log.top_tracks.length > 0 && (
+              <p className="mt-1 truncate text-xs text-paper/80">
+                <span className="text-mute">♫ </span>
+                {log.top_tracks.join(" · ")}
+              </p>
+            )}
           </div>
         </Link>
 

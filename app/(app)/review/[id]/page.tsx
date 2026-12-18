@@ -20,7 +20,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const { supabase, profile } = await getMe();
   const [{ data: log }, { data: comments }] = await Promise.all([
     supabase.from("logs").select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name))").eq("id", id).maybeSingle(),
-    supabase.from("log_comments").select("*, profiles!log_comments_user_id_fkey(username, display_name, hue)").eq("log_id", id).order("created_at"),
+    supabase.from("log_comments").select("*, profiles!log_comments_user_id_fkey(username, display_name, hue), comment_reactions(user_id, emoji, profiles!comment_reactions_user_id_fkey(display_name))").eq("log_id", id).order("created_at"),
   ]);
   if (!log || !profile) notFound();
   const l = log as FeedLog;
@@ -82,6 +82,17 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               </div>
             </div>
           </div>
+
+          {l.top_tracks && l.top_tracks.length > 0 && (
+            <ol className="mt-4 space-y-1 text-[15px]">
+              {l.top_tracks.map((t, i) => (
+                <li key={t} className="flex gap-2">
+                  <span className="w-4 text-mute tabular-nums">{i + 1}</span>
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ol>
+          )}
 
           {l.review ? (
             <p className="mt-5 whitespace-pre-line text-[17px] leading-relaxed text-paper">

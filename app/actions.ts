@@ -71,6 +71,8 @@ export type LogInput = {
   city?: string | null;
   country?: string | null;
   lat?: number | null;
+  /** Up to three favourite tracks, in order. */
+  topTracks?: string[];
 };
 
 export async function saveLog(input: LogInput) {
@@ -87,6 +89,7 @@ export async function saveLog(input: LogInput) {
     city: input.city ? input.city.slice(0, 80) : null,
     country: input.city && input.country ? input.country.slice(0, 2).toUpperCase() : null,
     season: seasonFor(input.listenedOn, input.lat),
+    top_tracks: (input.topTracks ?? []).map((t) => t.trim().slice(0, 120)).filter(Boolean).slice(0, 3),
   };
   const { data: saved, error } = input.id
     ? await supabase.from("logs").update(row).eq("id", input.id).eq("user_id", user.id).select("id").single()
@@ -449,4 +452,32 @@ export async function saveSettings(input: { birthYear: number | null; stampPlace
   if (error) return { error: error.message };
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/** React to a reply in a thread (or take your reaction back). */
+export async function toggleCommentReaction(commentId: string, emoji: string, on: boolean) {
+  const { supabase, user } = await requireUser();
+  if (!(EMOJIS as readonly string[]).includes(emoji)) return;
+  if (on) await supabase.from("comment_reactions").delete().eq("comment_id", commentId).eq("user_id", user.id).eq("emoji", emoji);
+  else await supabase.from("comment_reactions").insert({ comment_id: commentId, user_id: user.id, emoji });
+}
+
+/** An album's track list, for picking favourite tracks. Apple albums only; others type their own. */
+export async function albumTracks(albumId: string): Promise<string[]> {
+  await requireUser();
+  if (!/^\d+$/.test(albumId)) return [];
+  try {
+    const res = await fetch(`https://itunes.apple.com/lookup?id=${albumId}&entity=song&limit=200&country=GB`, {
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { results: { wrapperType?: string; kind?: string; trackName?: string; trackNumber?: number; discNumber?: number }[] };
+    return json.results
+      .filter((r) => r.wrapperType === "track" && r.trackName)
+      .sort((a, b) => (a.discNumber ?? 1) - (b.discNumber ?? 1) || (a.trackNumber ?? 0) - (b.trackNumber ?? 0))
+      .map((r) => r.trackName!);
+  } catch {
+    return [];
+  }
 }
