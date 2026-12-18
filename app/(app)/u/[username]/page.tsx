@@ -131,7 +131,10 @@ export default async function ProfilePage({
       </header>
 
       <section className="mt-6 px-5">
-        <h2 className="text-sm font-semibold text-mute">top four</h2>
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-[22px]">high fidelity</h2>
+          <span className="text-sm text-mute">all-time top five</span>
+        </div>
         <Top4 isMe={isMe} top={top4} options={[...uniqueAlbums.values()]} />
       </section>
 

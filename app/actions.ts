@@ -112,7 +112,7 @@ export async function toggleListen(albumId: string, onList: boolean) {
 
 export async function setTop4(albumIds: string[]) {
   const { supabase, user } = await requireUser();
-  await supabase.from("profiles").update({ top4: albumIds.slice(0, 4) }).eq("id", user.id);
+  await supabase.from("profiles").update({ top4: albumIds.slice(0, 5) }).eq("id", user.id);
   revalidatePath("/", "layout");
 }
 

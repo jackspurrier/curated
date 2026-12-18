@@ -13,12 +13,12 @@ export function Top4({ isMe, top, options }: { isMe: boolean; top: Album[]; opti
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  const slots = Array.from({ length: 4 }, (_, i) => top[i] ?? null);
+  const slots = Array.from({ length: 5 }, (_, i) => top[i] ?? null);
 
   if (editing) {
     return (
       <div className="mt-3 rounded-3xl bg-panel p-4">
-        <p className="text-sm text-mute">Tap up to four, in order. ({picked.length}/4)</p>
+        <p className="text-sm text-mute">Your all-time top five, in order. Tap to rank. ({picked.length}/5)</p>
         <div className="mt-3 grid max-h-[50vh] grid-cols-4 gap-2 overflow-y-auto">
           {options.map((a) => {
             const n = picked.indexOf(a.id);
@@ -26,7 +26,7 @@ export function Top4({ isMe, top, options }: { isMe: boolean; top: Album[]; opti
               <button
                 key={a.id}
                 onClick={() =>
-                  setPicked(n >= 0 ? picked.filter((x) => x !== a.id) : picked.length < 4 ? [...picked, a.id] : picked)
+                  setPicked(n >= 0 ? picked.filter((x) => x !== a.id) : picked.length < 5 ? [...picked, a.id] : picked)
                 }
                 className="relative"
                 aria-pressed={n >= 0}
@@ -66,18 +66,19 @@ export function Top4({ isMe, top, options }: { isMe: boolean; top: Album[]; opti
   }
 
   return (
-    <div className="mt-3 grid grid-cols-4 gap-2">
+    <div className="mt-3 grid grid-cols-5 gap-1.5">
       {slots.map((a, i) =>
         a ? (
-          <Link key={a.id} href={`/album/${a.id}`}>
+          <Link key={a.id} href={`/album/${a.id}`} className="block">
             <Cover album={a} className="shadow-lg" thumb />
+            <span className="mt-1 block text-center text-[11px] tabular-nums text-mute">{i + 1}</span>
           </Link>
         ) : (
           <button
             key={i}
             disabled={!isMe}
             onClick={() => setEditing(true)}
-            className="flex aspect-square items-center justify-center rounded-md border border-dashed border-line text-2xl text-line"
+            className="flex aspect-square items-center justify-center self-start rounded-md border border-dashed border-line text-2xl text-line"
             aria-label={isMe ? "Choose a favourite" : "Empty slot"}
           >
             {isMe ? "+" : ""}
@@ -85,8 +86,8 @@ export function Top4({ isMe, top, options }: { isMe: boolean; top: Album[]; opti
         )
       )}
       {isMe && top.length > 0 && (
-        <button onClick={() => setEditing(true)} className="col-span-4 mt-1 text-left text-sm text-gold">
-          Change top four
+        <button onClick={() => setEditing(true)} className="col-span-5 mt-1 text-left text-sm text-mute underline underline-offset-2">
+          Re-rank your top five
         </button>
       )}
     </div>
