@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
-import { timeAgo } from "@/components/LogCard";
+import { timeAgo } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 

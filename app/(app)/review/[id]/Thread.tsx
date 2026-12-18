@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { Comment } from "@/lib/types";
 import { addComment, deleteComment } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
-import { timeAgo } from "@/components/LogCard";
+import { timeAgo } from "@/lib/time";
 
 export function Thread({
   logId,

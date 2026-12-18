@@ -7,15 +7,7 @@ import { ShareButton } from "./ShareButton";
 import { Cover } from "./Cover";
 import { Stars } from "./Stars";
 import { Avatar } from "./Avatar";
-
-export function timeAgo(iso: string) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  if (s < 604800) return `${Math.floor(s / 86400)}d`;
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
+import { timeAgo } from "@/lib/time";
 
 export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: string; showUser?: boolean }) {
   const replies = log.log_comments?.[0]?.count ?? 0;
