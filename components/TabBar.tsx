@@ -15,8 +15,8 @@ const icons = {
   ),
   bell: (
     <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z" />
-      <path d="M10 20.5a2.2 2.2 0 004 0" />
+      <path d="M3.5 13.5l2.6-7.2A1.5 1.5 0 017.5 5.3h9a1.5 1.5 0 011.4 1l2.6 7.2V18a1.5 1.5 0 01-1.5 1.5h-14A1.5 1.5 0 013.5 18z" />
+      <path d="M3.5 13.5H8l1.2 2h5.6l1.2-2h4.5" />
     </g>
   ),
   me: (
@@ -30,27 +30,15 @@ const icons = {
 export function TabBar({ username, unread = 0 }: { username: string; unread?: number }) {
   const path = usePathname();
   const tabs = [
-    { href: "/", label: "friends", icon: icons.feed, active: path === "/" },
-    { href: "/search", label: "search", icon: icons.search, active: path.startsWith("/search") },
-    { href: "/activity", label: "activity", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
+    { href: "/", label: "home", icon: icons.feed, active: path === "/" },
+    { href: "/search", label: "find & log", icon: icons.search, active: path.startsWith("/search") },
+    { href: "/activity", label: "inbox", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
     { href: `/u/${username}`, label: "you", icon: icons.me, active: path === `/u/${username}` },
   ];
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-xl items-stretch justify-around px-2 pt-1.5">
-        {tabs.slice(0, 2).map((t) => (
-          <Tab key={t.href} {...t} />
-        ))}
-        <Link
-          href="/search?log=1"
-          aria-label="Log an album"
-          className="-mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-paper text-ink transition active:scale-95"
-        >
-          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-          </svg>
-        </Link>
-        {tabs.slice(2).map((t) => (
+        {tabs.map((t) => (
           <Tab key={t.href} {...t} />
         ))}
       </div>

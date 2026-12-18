@@ -10,6 +10,7 @@ import { Stars } from "./Stars";
 import { Avatar } from "./Avatar";
 import { Reactions } from "./Reactions";
 import { ShareButton } from "./ShareButton";
+import { LogMenu } from "./LogMenu";
 import { timeAgo } from "@/lib/time";
 
 function verb(log: FeedLog) {
@@ -28,10 +29,11 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
   const [replies, setReplies] = useState<Comment[]>(log.replies ?? []);
   const [count, setCount] = useState(total);
   const href = `/review/${log.id}`;
+  const mine = log.user_id === meId;
   const rating = log.rating != null ? Number(log.rating) : null;
 
   return (
-    <article className="mx-4 mb-3 overflow-hidden rounded-3xl bg-panel">
+    <article className="mx-4 mb-3 rounded-3xl bg-panel">
       <div className="px-4 pt-4">
         {showUser ? (
           <div className="flex items-center gap-2.5">
@@ -46,12 +48,16 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
               <span className="block text-xs text-mute">{timeAgo(log.created_at)}</span>
             </p>
             {log.loved && <span className="text-lg" aria-label="Loved">❤️</span>}
+            {mine && <LogMenu log={log} album={log.albums} />}
           </div>
         ) : (
-          <p className="text-xs text-mute">
-            {new Date(log.listened_on + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
-            {log.relisten && " · relisten"}
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-mute">
+              {new Date(log.listened_on + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+              {log.relisten && " · relisten"}
+            </p>
+            {mine && <LogMenu log={log} album={log.albums} />}
+          </div>
         )}
 
         <Link href={href} className="mt-3 flex gap-3.5 transition active:opacity-80">
@@ -93,7 +99,7 @@ export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: st
         href={href}
         replies={replies}
         total={count}
-        authorName={log.user_id === meId ? null : log.profiles.display_name}
+        authorName={mine ? null : log.profiles.display_name}
         onSent={(c) => {
           setReplies((r) => [...r, c].slice(-3));
           setCount((n) => n + 1);
@@ -140,7 +146,7 @@ function Replies({
   }
 
   return (
-    <div className="mt-3 border-t border-line/60 bg-ink/25 px-4 pb-3 pt-2">
+    <div className="mt-3 rounded-b-3xl border-t border-line/60 bg-ink/25 px-4 pb-3 pt-2">
       {hidden > 0 && (
         <Link href={href} className="block py-1.5 text-sm font-medium text-gold">
           View all {total} replies

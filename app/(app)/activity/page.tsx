@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { getMe } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/time";
@@ -20,11 +21,11 @@ type Item = {
 
 export default async function ActivityPage() {
   const { supabase, profile } = await getMe();
-  const { data } = await supabase.rpc("my_activity", { max_rows: 80 });
-  const items = (data ?? []) as Item[];
   const seenAt = profile?.activity_seen_at ? new Date(profile.activity_seen_at).getTime() : 0;
-  // Opening this page counts as reading it.
-  await supabase.from("profiles").update({ activity_seen_at: new Date().toISOString() }).eq("id", profile!.id);
+  const { data } = await supabase.rpc("my_activity", { max_rows: 60 });
+  const items = (data ?? []) as Item[];
+  // Opening this page counts as reading it: mark it after the page has been sent.
+  after(() => supabase.from("profiles").update({ activity_seen_at: new Date().toISOString() }).eq("id", profile!.id));
 
   const fresh = items.filter((i) => new Date(i.at).getTime() > seenAt);
   const older = items.filter((i) => new Date(i.at).getTime() <= seenAt);
@@ -32,8 +33,8 @@ export default async function ActivityPage() {
   return (
     <main>
       <header className="safe-top px-5 pt-4">
-        <h1 className="font-display text-[34px] leading-tight">activity</h1>
-        <p className="text-sm text-mute">Likes and replies on your reviews, and replies in conversations you&apos;ve joined.</p>
+        <h1 className="font-display text-[34px] leading-tight">inbox</h1>
+        <p className="text-sm text-mute">Just what&apos;s for you: reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
       </header>
 
       {items.length === 0 ? (

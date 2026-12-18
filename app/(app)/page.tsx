@@ -134,7 +134,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Pulse ---- */}
       <section className="px-5 pt-2">
         <h1 className="font-display text-[34px] leading-tight">{greeting(me.display_name)}</h1>
-        <p className="text-sm text-mute">what the group has been playing this week</p>
+        <p className="text-sm text-mute">everything your friends are playing and saying. Things meant for you land in your inbox.</p>
         <div className="mt-5 grid grid-cols-4 gap-3">
           {tiles.map((t) => (
             <div key={t.k} className="border-t border-paper pt-2">

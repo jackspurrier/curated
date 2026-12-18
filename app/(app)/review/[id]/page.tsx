@@ -9,6 +9,7 @@ import { BackButton } from "@/components/BackButton";
 import { ShareButton } from "@/components/ShareButton";
 import { Reactions } from "@/components/Reactions";
 import { Thread } from "./Thread";
+import { LogMenu } from "@/components/LogMenu";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,14 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         <div className="safe-top relative px-5 pb-5">
           <div className="flex items-center justify-between">
             <BackButton />
-            <ShareButton title={`${l.albums.title}: ${l.profiles.display_name}'s review`} text={shareText} />
+            <div className="flex items-center gap-2">
+              <ShareButton title={`${l.albums.title}: ${l.profiles.display_name}'s review`} text={shareText} />
+              {mine && (
+                <div className="mt-3 rounded-full bg-panel/80 backdrop-blur">
+                  <LogMenu log={l} album={l.albums} afterDelete="/" />
+                </div>
+              )}
+            </div>
           </div>
 
           <Link href={`/u/${l.profiles.username}`} className="mt-4 flex items-center gap-2.5">

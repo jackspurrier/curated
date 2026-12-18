@@ -228,9 +228,17 @@ $$;
 
 create or replace function public.unread_activity() returns int
 language sql stable security invoker set search_path = public as $$
-  select count(*)::int from public.my_activity(100) a, public.profiles p
-  where p.id = auth.uid() and a.at > p.activity_seen_at;
+  with me as (select p.id, p.activity_seen_at as seen from public.profiles p where p.id = (select auth.uid()))
+  select (
+    (select count(*) from public.log_likes ll join public.logs l on l.id = ll.log_id, me
+      where l.user_id = me.id and ll.user_id <> me.id and ll.created_at > me.seen)
+  + (select count(*) from public.log_comments c join public.logs l on l.id = c.log_id, me
+      where c.user_id <> me.id and c.created_at > me.seen
+        and (l.user_id = me.id or exists (select 1 from public.log_comments mine where mine.log_id = c.log_id and mine.user_id = me.id)))
+  )::int;
 $$;
+create index if not exists log_comments_user_idx on public.log_comments (user_id, log_id);
+create index if not exists log_likes_user_idx on public.log_likes (user_id);
 revoke execute on function public.my_activity(int) from anon;
 revoke execute on function public.unread_activity() from anon;
 
@@ -244,3 +252,6 @@ grant execute on function public.is_member() to authenticated;
 -- LAST STEP: put your own email here and run this line.
 -- insert into public.allowed_emails (email) values ('you@example.com');
 -- =====================================================================
+
+-- Performance: in every policy above, write is_member() and auth.uid() as
+-- (select public.is_member()) and (select auth.uid()) so Postgres evaluates them once per query.
