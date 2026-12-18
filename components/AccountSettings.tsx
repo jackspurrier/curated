@@ -2,13 +2,25 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { deleteAccount, setBlock } from "@/app/actions";
+import { deleteAccount, setBlock, saveSettings } from "@/app/actions";
 import { Avatar } from "./Avatar";
 
 type Person = { id: string; display_name: string; hue: number };
 
 /** The bottom of your own profile: blocked people, privacy, sign out, and deleting your account. */
-export function AccountSettings({ blocked }: { blocked: Person[] }) {
+export function AccountSettings({ blocked, birthYear, stampPlace }: { blocked: Person[]; birthYear: number | null; stampPlace: boolean }) {
+  const [year, setYear] = useState(birthYear ? String(birthYear) : "");
+  const [place, setPlace] = useState(stampPlace);
+  const [saved, setSaved] = useState("");
+  function save(next: { year?: string; place?: boolean }) {
+    const y = next.year ?? year;
+    const p = next.place ?? place;
+    start(async () => {
+      const res = await saveSettings({ birthYear: y ? Number(y) : null, stampPlace: p });
+      setSaved(res?.error ? res.error : "Saved");
+      setTimeout(() => setSaved(""), 1500);
+    });
+  }
   const [deleting, setDeleting] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -41,6 +53,40 @@ export function AccountSettings({ blocked }: { blocked: Person[] }) {
           </ul>
         </div>
       )}
+
+      <div className="mb-6 space-y-4">
+        <p className="text-mute">your stamps {saved && <span className="text-paper">· {saved}</span>}</p>
+        <label className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-[15px]">Stamp ratings with my city</span>
+            <span className="block text-mute">Worked out roughly from your connection. You can remove it on any rating.</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={place}
+            onChange={(e) => {
+              setPlace(e.target.checked);
+              save({ place: e.target.checked });
+            }}
+            className="h-6 w-6 shrink-0 accent-[#151515]"
+          />
+        </label>
+        <label htmlFor="birth-year" className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-[15px]">Birth year</span>
+            <span className="block text-mute">Private. Lets you filter your diary by how old you were. Never shown to anyone.</span>
+          </span>
+          <input
+            id="birth-year"
+            inputMode="numeric"
+            value={year}
+            placeholder="1995"
+            onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            onBlur={() => (year.length === 4 || year === "") && year !== (birthYear ? String(birthYear) : "") && save({ year })}
+            className="h-10 w-20 shrink-0 rounded-full border border-line bg-ink px-3 text-center focus:border-paper focus:outline-none"
+          />
+        </label>
+      </div>
 
       <div className="flex items-center justify-between">
         <Link href="/privacy" className="text-mute underline underline-offset-2">

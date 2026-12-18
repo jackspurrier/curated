@@ -36,6 +36,9 @@ export type Log = {
   listened_on: string;
   relisten: boolean;
   created_at: string;
+  city?: string | null;
+  country?: string | null;
+  season?: "spring" | "summer" | "autumn" | "winter" | null;
 };
 
 export type Artist = {

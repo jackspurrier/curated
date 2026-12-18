@@ -73,7 +73,7 @@ export function AlbumActions({
         className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
       />
       <p className="mt-2 text-center text-xs text-mute">
-        {onList ? "Saved" : "Bookmark to queue it, buy the vinyl or see them live"} ·{" "}
+        {onList ? "In your crate" : "Crate it: queue it, buy the vinyl or watch live"} ·{" "}
         <a href={playUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">
           Play on {playName}
         </a>

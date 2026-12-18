@@ -9,6 +9,7 @@ import { lookupRare, searchRare } from "@/lib/musicbrainz";
 import { previewLink, type LinkPreview } from "@/lib/linkpreview";
 import { findSpotifyUrl } from "@/lib/spotify";
 import { EMOJIS } from "@/lib/emoji";
+import { seasonFor } from "@/lib/season";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -66,6 +67,10 @@ export type LogInput = {
   review: string;
   listenedOn: string;
   relisten: boolean;
+  /** Where it was rated (city-level), or null to leave it off. */
+  city?: string | null;
+  country?: string | null;
+  lat?: number | null;
 };
 
 export async function saveLog(input: LogInput) {
@@ -79,6 +84,9 @@ export async function saveLog(input: LogInput) {
     review: input.review.trim().slice(0, 4000),
     listened_on: input.listenedOn,
     relisten: input.relisten,
+    city: input.city ? input.city.slice(0, 80) : null,
+    country: input.city && input.country ? input.country.slice(0, 2).toUpperCase() : null,
+    season: seasonFor(input.listenedOn, input.lat),
   };
   const { data: saved, error } = input.id
     ? await supabase.from("logs").update(row).eq("id", input.id).eq("user_id", user.id).select("id").single()
@@ -427,6 +435,18 @@ export async function decideInvite(proposalId: string, approve: boolean) {
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc("decide_invite", { p_id: proposalId, approve });
   if (error || data !== "ok") return { error: error?.message ?? "Only the admin can do that." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Private settings: birth year (for "you were 27" filters, never shown to others) and whether to stamp your city on ratings. */
+export async function saveSettings(input: { birthYear: number | null; stampPlace: boolean }) {
+  const { supabase, user } = await requireUser();
+  const year = input.birthYear && input.birthYear >= 1900 && input.birthYear <= new Date().getFullYear() ? input.birthYear : null;
+  const { error } = await supabase
+    .from("private_settings")
+    .upsert({ user_id: user.id, birth_year: year, stamp_place: input.stampPlace, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  if (error) return { error: error.message };
   revalidatePath("/", "layout");
   return { ok: true };
 }

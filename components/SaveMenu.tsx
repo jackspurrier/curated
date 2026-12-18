@@ -8,7 +8,7 @@ export type Crate = "listen" | "vinyl" | "live";
 export const CRATES: { k: Crate; label: string; short: string; icon: React.ReactNode }[] = [
   {
     k: "listen",
-    label: "Queue it to listen",
+    label: "Add to listening queue",
     short: "queued",
     icon: (
       <path d="M9 17V5l11-2v12M9 17a3 3 0 11-6 0 3 3 0 016 0zm11-2a3 3 0 11-6 0 3 3 0 016 0z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
@@ -16,7 +16,7 @@ export const CRATES: { k: Crate; label: string; short: string; icon: React.React
   },
   {
     k: "vinyl",
-    label: "Buy it on vinyl",
+    label: "Add to vinyl",
     short: "vinyl",
     icon: (
       <g fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -27,7 +27,7 @@ export const CRATES: { k: Crate; label: string; short: string; icon: React.React
   },
   {
     k: "live",
-    label: "See them live",
+    label: "Add to watch live",
     short: "live",
     icon: <path d="M3 20h18M6 20V9l6-5 6 5v11M10 20v-5h4v5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />,
   },
@@ -68,18 +68,22 @@ export function SaveMenu({ albumId, saved, artist, wantVinyl = 0, wantLive = 0 }
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label={any ? `Saved: ${on.join(", ")}` : "Save it"}
+        aria-label={any ? `In your crate: ${on.join(", ")}` : "Add to your crate"}
         className={`flex h-14 w-14 items-center justify-center rounded-2xl transition ${any ? "bg-paper text-ink" : "bg-panel/80 text-paper backdrop-blur"}`}
       >
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-          <path d="M6 3h12v18l-6-4-6 4z" fill={any ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3.5 10h17v9.5a1 1 0 01-1 1h-15a1 1 0 01-1-1z" fill={any ? "currentColor" : "none"} />
+            <path d="M6.5 10V5.5M10 10V4M13.5 10V5M17 10V6" />
+            <path d="M9.5 14.5h5" stroke={any ? "var(--disc-hole, #f6f4f0)" : "currentColor"} />
+          </g>
         </svg>
         {on.length > 1 && <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-coral text-[11px] text-white">{on.length}</span>}
       </button>
 
       {open && (
         <div className="absolute right-0 top-16 z-30 w-64 animate-fade overflow-hidden rounded-xl border border-line bg-panel text-left shadow-[0_12px_32px_-12px_rgba(0,0,0,.3)]">
-          <p className="px-4 pb-1 pt-3 text-xs text-mute">save to</p>
+          <p className="px-4 pb-1 pt-3 text-xs text-mute">add to your crate</p>
           {CRATES.map((c) => {
             const checked = on.includes(c.k);
             return (
@@ -88,7 +92,7 @@ export function SaveMenu({ albumId, saved, artist, wantVinyl = 0, wantLive = 0 }
                   {c.icon}
                 </svg>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px]">{c.k === "live" ? `See ${artist} live` : c.label}</span>
+                  <span className="block text-[15px]">{c.label}</span>
                   {others[c.k] && <span className="block text-xs text-mute">{others[c.k]}</span>}
                 </span>
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${checked ? "border-paper bg-paper text-ink" : "border-line"}`}>

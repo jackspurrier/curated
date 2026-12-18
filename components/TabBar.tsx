@@ -15,7 +15,9 @@ const icons = {
   ),
   saved: (
     <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 3h12v18l-6-4-6 4z" />
+      <path d="M3.5 10h17v9.5a1 1 0 01-1 1h-15a1 1 0 01-1-1z" />
+      <path d="M6.5 10V5.5M10 10V4M13.5 10V5M17 10V6" />
+      <path d="M9.5 14.5h5" />
     </g>
   ),
   bell: (

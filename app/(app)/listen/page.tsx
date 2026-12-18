@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 
 type Crate = "listen" | "vinyl" | "live";
 const CRATES: { k: Crate; label: string; blurb: string; empty: string }[] = [
-  { k: "listen", label: "queued", blurb: "To listen to. Rate one and it drops off.", empty: "Nothing queued. Tap the bookmark on any album." },
-  { k: "vinyl", label: "vinyl", blurb: "Records you want on the shelf.", empty: "No vinyl wishlist yet. Bookmark an album, then tick buy it on vinyl." },
-  { k: "live", label: "live", blurb: "Artists you want to see live.", empty: "No one to see yet. Bookmark an album, then tick see them live." },
+  { k: "listen", label: "queued", blurb: "To listen to. Rate one and it drops off.", empty: "Nothing queued. Tap the crate on any album." },
+  { k: "vinyl", label: "vinyl", blurb: "Records you want on the shelf.", empty: "No vinyl wishlist yet. Tap the crate on an album, then add to vinyl." },
+  { k: "live", label: "live", blurb: "Artists you want to see live.", empty: "No one to see yet. Tap the crate on an album, then add to watch live." },
 ];
 type Row = { album_id: string; kind: Crate; added_at: string; albums: Album };
 

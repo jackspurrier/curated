@@ -77,6 +77,7 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
                 <Stars value={rating} size={15} />
               </div>
             ) : null}
+            {(log.season || log.city) && <p className="mt-1 text-xs text-mute">{[log.season, log.city].filter(Boolean).join(" · ")}</p>}
           </div>
         </Link>
 

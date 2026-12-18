@@ -18,10 +18,10 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ username: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; year?: string; season?: string; place?: string; age?: string }>;
 }) {
   const { username } = await params;
-  const { tab = "diary" } = await searchParams;
+  const { tab = "diary", year: fYear, season: fSeason, place: fPlace, age: fAge } = await searchParams;
   const { supabase, profile: me } = await getMe();
   const { data: p } = await supabase.from("profiles").select("*").eq("username", username).maybeSingle();
   if (!p || !me) notFound();
@@ -51,6 +51,7 @@ export default async function ProfilePage({
   const blocks = (blockRows ?? []) as unknown as { blocked: string; profiles: { id: string; display_name: string; hue: number } }[];
   const iBlocked = blocks.some((b) => b.blocked === person.id);
   const blockedPeople = blocks.map((b) => b.profiles);
+
 
   // Admin: proposals waiting for review, shown only on the admin's own profile.
   let pendingInvites: PendingInvite[] = [];
@@ -97,6 +98,39 @@ export default async function ProfilePage({
   const peak = Math.max(1, ...buckets);
 
   const top4 = person.top4.map((id) => uniqueAlbums.get(id)).filter(Boolean) as Album[];
+
+  // Your private settings (birth year, place stamps): only ever read on your own profile.
+  const { data: settings } = isMe
+    ? await supabase.from("private_settings").select("birth_year, stamp_place").eq("user_id", me.id).maybeSingle()
+    : { data: null };
+  const birthYear: number | null = settings?.birth_year ?? null;
+
+  // Diary filters: year, season, place, and (your own profile only) how old you were.
+  const yearOf = (l: FeedLog) => Number(l.listened_on.slice(0, 4));
+  const ageOf = (l: FeedLog) => (birthYear ? yearOf(l) - birthYear : null);
+  const diary = logs.filter(
+    (l) =>
+      (!fYear || String(yearOf(l)) === fYear) &&
+      (!fSeason || l.season === fSeason) &&
+      (!fPlace || l.city === fPlace) &&
+      (!fAge || !isMe || String(ageOf(l)) === fAge)
+  );
+  const uniq = <T,>(xs: (T | null | undefined)[]) => [...new Set(xs.filter((x): x is T => x != null && x !== ""))];
+  const years = uniq(logs.map(yearOf)).sort((a, b) => b - a);
+  const seasons = (["spring", "summer", "autumn", "winter"] as const).filter((x) => logs.some((l) => l.season === x));
+  const placeCounts = new Map<string, number>();
+  for (const l of logs) if (l.city) placeCounts.set(l.city, (placeCounts.get(l.city) ?? 0) + 1);
+  const places = [...placeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c]) => c);
+  const ages = isMe && birthYear ? uniq(logs.map(ageOf)).sort((a, b) => (b as number) - (a as number)) : [];
+  const filtering = !!(fYear || fSeason || fPlace || fAge);
+  const filterHref = (key: string, value: string | null) => {
+    const p = new URLSearchParams();
+    const cur: Record<string, string | undefined> = { year: fYear, season: fSeason, place: fPlace, age: fAge };
+    cur[key] = value ?? undefined;
+    for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
+    const q = p.toString();
+    return `/u/${person.username}${q ? `?${q}` : ""}`;
+  };
 
   const tabs = [
     { key: "diary", label: "diary", n: logs.length },
@@ -228,16 +262,54 @@ export default async function ProfilePage({
         ))}
       </nav>
 
+      {tab === "diary" && logs.length > 1 && (years.length > 1 || seasons.length > 1 || places.length > 0 || ages.length > 0) && (
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-5 pb-1 pt-3 text-sm" aria-label="Filter diary">
+          <Link
+            href={`/u/${person.username}`}
+            scroll={false}
+            replace
+            className={`flex h-8 shrink-0 items-center rounded-full px-3 ${!filtering ? "bg-paper text-ink" : "border border-line text-mute"}`}
+          >
+            all
+          </Link>
+          {[
+            ...years.map((y) => ["year", String(y), String(y)] as const),
+            ...seasons.map((x) => ["season", x, x] as const),
+            ...places.map((c) => ["place", c, `in ${c}`] as const),
+            ...ages.map((a) => ["age", String(a), `at ${a}`] as const),
+          ].map(([k, v, label]) => {
+            const on = ({ year: fYear, season: fSeason, place: fPlace, age: fAge } as Record<string, string | undefined>)[k] === v;
+            return (
+              <Link
+                key={`${k}-${v}`}
+                href={filterHref(k, on ? null : v)}
+                scroll={false}
+                replace
+                aria-pressed={on}
+                className={`flex h-8 shrink-0 items-center rounded-full px-3 ${on ? "bg-paper text-ink" : "border border-line text-mute"}`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+      {tab === "diary" && filtering && (
+        <p className="px-5 pt-3 text-sm text-mute">
+          {[fSeason, fYear, fPlace && `in ${fPlace}`, fAge && `when ${isMe ? "you were" : "they were"} ${fAge}`].filter(Boolean).join(" ")} ·{" "}
+          <span className="tabular-nums">{diary.length}</span> {diary.length === 1 ? "record" : "records"}
+        </p>
+      )}
       {tab === "diary" &&
         (logs.length ? (
-          logs.map((l) => <LogCard key={l.id} log={l} meId={me.id} showUser={false} />)
+          diary.map((l) => <LogCard key={l.id} log={l} meId={me.id} showUser={false} />)
         ) : (
           <Empty text={isMe ? "Your diary is empty. Rate the last album you played." : "Nothing rated yet."} cta={isMe} />
         ))}
       {tab === "loved" && (lovedAlbums.length ? <Grid albums={lovedAlbums} /> : <Empty text="No loved albums yet. Tap the heart when you log one." />)}
-      {tab === "next" && (queue.length ? <Grid albums={queue} /> : <Empty text="Nothing saved for later. Tap the bookmark on any album." />)}
+      {tab === "next" && (queue.length ? <Grid albums={queue} /> : <Empty text="Nothing queued. Tap the crate on any album." />)}
 
-      {isMe && <AccountSettings blocked={blockedPeople} />}
+      {isMe && <AccountSettings blocked={blockedPeople} birthYear={birthYear} stampPlace={settings?.stamp_place ?? true} />}
     </main>
   );
 }

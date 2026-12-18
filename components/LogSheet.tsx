@@ -32,6 +32,21 @@ export function LogSheet({
   const [review, setReview] = useState(existing?.review ?? "");
   const [date, setDate] = useState(existing?.listened_on ?? today);
   const [relisten, setRelisten] = useState(existing?.relisten ?? false);
+  // Where it was rated: kept from an earlier save, or picked up (city-level) for a new one. One tap removes it.
+  const [place, setPlace] = useState<{ city: string; country: string | null; lat: number | null } | null>(
+    existing?.city ? { city: existing.city, country: existing.country ?? null, lat: null } : null
+  );
+  useEffect(() => {
+    if (existing) return;
+    let live = true;
+    fetch("/api/where")
+      .then((r) => r.json())
+      .then((w) => live && w.city && setPlace({ city: w.city, country: w.country ?? null, lat: w.lat ?? null }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [existing]);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -57,6 +72,9 @@ export function LogSheet({
         review,
         listenedOn: date,
         relisten,
+        city: place?.city ?? null,
+        country: place?.country ?? null,
+        lat: place?.lat ?? null,
       });
       if (res?.error) return setError(res.error);
       router.refresh();
@@ -134,6 +152,11 @@ export function LogSheet({
           <button className={chip(relisten)} onClick={() => setRelisten(!relisten)} aria-pressed={relisten}>
             ↻ Relisten
           </button>
+          {place && (
+            <button className={`${chip(true)} inline-flex items-center gap-1.5`} onClick={() => setPlace(null)} aria-label={`Rated in ${place.city}. Tap to leave the place off.`}>
+              in {place.city} <span aria-hidden className="opacity-60">✕</span>
+            </button>
+          )}
         </div>
 
         <label htmlFor="review" className="sr-only">

@@ -3,7 +3,7 @@ import { Logo } from "@/components/Mark";
 
 export const metadata = { title: "Privacy · curated" };
 
-const UPDATED = "18 December 2026";
+const UPDATED = "18 December 2026 (place and season stamps added)";
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
 const SECTIONS: { h: string; body: React.ReactNode }[] = [
@@ -24,6 +24,11 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
         <li>Your profile: name, username, bio and your high fidelity top five.</li>
         <li>What you post: ratings, reviews, replies, reactions, tags, suggestions, your crates (queued, vinyl, live) and who your selectors are.</li>
         <li>Records you add, including any cover photo you upload.</li>
+        <li>
+          Where and when you rated something: the date, the season, and your city, worked out roughly from your internet connection (never GPS). The city is shown on
+          the rating so you can remove it, and you can switch it off in your profile.
+        </li>
+        <li>If you choose to add it, your birth year. It&apos;s private to you and only used to filter your own diary by age.</li>
         <li>Reports you make and people you block. These are private to you and whoever runs curated.</li>
       </ul>
     ),
