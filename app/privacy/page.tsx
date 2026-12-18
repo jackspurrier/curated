@@ -21,7 +21,7 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
     body: (
       <ul className="list-disc space-y-1 pl-5">
         <li>Your email address, to sign you in and to check you were invited.</li>
-        <li>Your profile: name, username, bio and your high fidelity top five.</li>
+        <li>Your profile: name, username, bio and your high fidelity five.</li>
         <li>What you post: ratings, reviews, replies, reactions, tags, suggestions, your crates (queued, vinyl, live) and who your selectors are.</li>
         <li>Records you add, including any cover photo you upload.</li>
         <li>
