@@ -150,7 +150,7 @@ export async function addComment(logId: string, body: string) {
   const { data, error } = await supabase
     .from("log_comments")
     .insert({ log_id: logId, user_id: user.id, body: text })
-    .select("*, profiles(username, display_name, hue)")
+    .select("*, profiles!log_comments_user_id_fkey(username, display_name, hue)")
     .single();
   if (error) return { error: error.message };
   revalidatePath(`/review/${logId}`);

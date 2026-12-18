@@ -1,6 +1,5 @@
 /**
- * The curated wordmark: a record sliding out to the left forms the "c",
- * so it reads "cu" + "rated", with "rated" underlined.
+ * The curated wordmark: the record slipping out of its sleeve, then "rated", underlined.
  */
 export function Logo({ size = 24, className = "" }: { size?: number; className?: string }) {
   return (
@@ -10,8 +9,7 @@ export function Logo({ size = 24, className = "" }: { size?: number; className?:
       aria-label="curated"
       role="img"
     >
-      <Disc className="self-center" style={{ height: "0.8em", width: "0.8em", marginRight: "-0.13em", transform: "translateY(0.09em)" }} />
-      <span aria-hidden>u</span>
+      <Sleeve className="self-center" style={{ height: "0.78em", width: "1.12em", marginRight: "0.08em", transform: "translateY(0.07em)" }} />
       <span aria-hidden className="underline decoration-[0.07em] underline-offset-[0.16em]">
         rated
       </span>
@@ -33,6 +31,17 @@ export function Disc({ className = "", style }: { className?: string; style?: Re
         <circle cx="12" cy="12" r="8" fill="none" stroke="var(--disc-hole, #f6f4f0)" strokeOpacity=".22" strokeWidth=".5" />
         <circle cx="12" cy="12" r="3.4" fill="var(--disc-hole, #f6f4f0)" />
       </g>
+    </svg>
+  );
+}
+
+/** The record slipping out of its sleeve to the left: the "c" of the wordmark and the app icon. */
+export function Sleeve({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 34 24" className={className} style={style} aria-hidden>
+      <circle cx="11" cy="12" r="10.5" fill="currentColor" />
+      <circle cx="11" cy="12" r="3.2" fill="var(--disc-hole, #f6f4f0)" />
+      <rect x="12.4" y="1.9" width="20.2" height="20.2" fill="var(--disc-hole, #f6f4f0)" stroke="currentColor" strokeWidth="1.9" />
     </svg>
   );
 }

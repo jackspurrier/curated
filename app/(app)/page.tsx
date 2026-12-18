@@ -9,8 +9,10 @@ import { timeAgo } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-const SELECT = "*, profiles(username, display_name, hue), albums(*), log_likes(user_id, emoji), log_comments(count)";
-const PERSON = "profiles(username, display_name, hue)";
+const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji), log_comments(count)";
+// Name the link explicitly: reactions and replies give other routes from a log to a person.
+const PERSON = "profiles!logs_user_id_fkey(username, display_name, hue)";
+const REPLIER = "profiles!log_comments_user_id_fkey(username, display_name, hue)";
 type Person = Pick<Profile, "username" | "display_name" | "hue">;
 type MonthRow = { id: string; user_id: string; album_id: string; rating: number | null; review: string; created_at: string; albums: Album; profiles: Person };
 type ReplyRow = Comment;
@@ -40,7 +42,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       .select(`id, user_id, album_id, rating, review, created_at, albums(id, title, artist, artwork_url, kind, year), ${PERSON}`)
       .gte("created_at", month)
       .limit(500),
-    supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${PERSON}`).gte("created_at", week).order("created_at", { ascending: false }).limit(400),
+    supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${REPLIER}`).gte("created_at", week).order("created_at", { ascending: false }).limit(400),
   ]);
   const logs = (feedData ?? []) as FeedLog[];
   const monthRows = (monthData ?? []) as unknown as MonthRow[];
@@ -64,7 +66,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   const missingHot = hotIds.filter((id) => !feedIds.includes(id));
   const [{ data: cardReplies }, { data: hotLogs }] = await Promise.all([
     feedIds.length
-      ? supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${PERSON}`).in("log_id", feedIds).order("created_at", { ascending: false }).limit(300)
+      ? supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${REPLIER}`).in("log_id", feedIds).order("created_at", { ascending: false }).limit(300)
       : Promise.resolve({ data: [] }),
     missingHot.length ? supabase.from("logs").select(SELECT).in("id", missingHot) : Promise.resolve({ data: [] }),
   ]);

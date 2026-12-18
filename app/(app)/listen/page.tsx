@@ -12,7 +12,7 @@ export default async function UpNext() {
     supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", profile!.id).order("added_at", { ascending: false }),
     supabase
       .from("listen_list")
-      .select("added_at, album_id, albums(*), profiles(display_name)")
+      .select("added_at, album_id, albums(*), profiles!listen_list_user_id_fkey(display_name)")
       .neq("user_id", profile!.id)
       .order("added_at", { ascending: false })
       .limit(40),
