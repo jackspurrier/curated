@@ -55,8 +55,10 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${REPLIER}`).gte("created_at", week).order("created_at", { ascending: false }).limit(400),
   ]);
   const logs = (feedData ?? []) as FeedLog[];
-  const monthRows = (monthData ?? []) as unknown as MonthRow[];
-  const replies = (weekReplies ?? []) as unknown as ReplyRow[];
+  // In "curated", every section shows only you and the curators you've picked.
+  const inCircle = (uid: string) => !curatedOnly || uid === me.id || curatedIds.has(uid);
+  const monthRows = ((monthData ?? []) as unknown as MonthRow[]).filter((r) => inCircle(r.user_id));
+  const replies = ((weekReplies ?? []) as unknown as ReplyRow[]).filter((r) => inCircle(r.user_id));
 
   // ---- Hot threads: reviews with the most replies this week, freshest first on ties.
   const threads = new Map<string, { n: number; last: string; people: Map<string, Person>; lastBody: string; lastBy: string }>();
@@ -88,7 +90,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   }
   for (const l of logs) l.replies = byLog.get(l.id) ?? [];
   const logById = new Map<string, FeedLog>([...logs, ...((hotLogs ?? []) as unknown as FeedLog[])].map((l) => [l.id, l]));
-  const hot = hotIds.map((id) => ({ log: logById.get(id), t: threads.get(id)! })).filter((h) => h.log) as { log: FeedLog; t: NonNullable<ReturnType<typeof threads.get>> }[];
+  const hot = hotIds.map((id) => ({ log: logById.get(id), t: threads.get(id)! })).filter((h) => h.log && inCircle(h.log.user_id)) as { log: FeedLog; t: NonNullable<ReturnType<typeof threads.get>> }[];
 
   // ---- This week's pulse.
   const weekRows = monthRows.filter((r) => r.created_at >= week);
@@ -134,12 +136,54 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
             </Link>
           </div>
         </div>
+        <div className="px-5 pb-3">
+          <div className="grid w-full grid-cols-2 rounded-full border border-line p-0.5 text-sm" role="tablist" aria-label="Whose posts">
+          {[
+            ["", "curators", "everyone in the group"],
+            ["curated", "curated", "only the curators you've picked"],
+          ].map(([k, label, hint]) => (
+            <Link
+              key={k}
+              role="tab"
+              aria-selected={(circle ?? "") === k}
+              title={hint}
+              href={`/?${new URLSearchParams({ ...(k ? { circle: k } : {}), ...(show ? { show } : {}) })}`}
+              scroll={false}
+              replace
+              className={`flex h-9 items-center justify-center rounded-full px-4 font-medium ${(circle ?? "") === k ? "bg-paper text-ink" : "text-mute"}`}
+            >
+              {label}
+              {k === "curated" && curatedIds.size > 0 && <span className="ml-1 tabular-nums opacity-60">{curatedIds.size}</span>}
+            </Link>
+          ))}
+        </div>
+        </div>
       </header>
+
+      {curatedOnly && curatedIds.size === 0 && (
+        <div className="mx-4 mt-3 rounded-2xl bg-panel p-5">
+          <p className="text-[17px]">Pick the curators whose taste you trust.</p>
+          <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you curated them.</p>
+          <div className="mt-4 space-y-2">
+            {((everyone ?? []) as { id: string; username: string; display_name: string; hue: number }[]).map((f) => (
+              <div key={f.id} className="flex items-center gap-3">
+                <Link href={`/u/${f.username}`} className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <Avatar name={f.display_name} hue={f.hue} size={34} />
+                  <span className="truncate">{f.display_name}</span>
+                </Link>
+                <CurateButton personId={f.id} name={f.display_name} curating={false} size="sm" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ---- Pulse ---- */}
       <section className="px-5 pt-2">
         <h1 className="font-display text-[34px] leading-tight">{greeting(me.display_name)}</h1>
-        <p className="text-sm text-mute">everything the curators are playing and saying. Things meant for you land in your inbox.</p>
+        <p className="text-sm text-mute">
+          {curatedOnly ? "just you and the curators you've picked, across the whole page." : "everything the curators are playing and saying. Things meant for you land in your inbox."}
+        </p>
         <div className="mt-5 grid grid-cols-4 gap-3">
           {tiles.map((t) => (
             <div key={t.k} className="border-t border-paper pt-2">
@@ -259,28 +303,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Feed ---- */}
       <section className="mt-7">
         <div className="px-5">
-          <h2 className="font-display text-[22px]">latest</h2>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <div className="grid grid-cols-2 rounded-full border border-line p-0.5 text-sm" role="tablist" aria-label="Whose posts">
-              {[
-                ["", "curators", "everyone in the group"],
-                ["curated", "curated", "only the curators you've picked"],
-              ].map(([k, label, hint]) => (
-                <Link
-                  key={k}
-                  role="tab"
-                  aria-selected={(circle ?? "") === k}
-                  title={hint}
-                  href={`/?${new URLSearchParams({ ...(k ? { circle: k } : {}), ...(show ? { show } : {}) })}`}
-                  scroll={false}
-                  replace
-                  className={`flex h-8 items-center justify-center rounded-full px-4 font-medium ${(circle ?? "") === k ? "bg-paper text-ink" : "text-mute"}`}
-                >
-                  {label}
-                  {k === "curated" && curatedIds.size > 0 && <span className="ml-1 tabular-nums opacity-60">{curatedIds.size}</span>}
-                </Link>
-              ))}
-            </div>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-[22px]">latest</h2>
             <Link
               href={`/?${new URLSearchParams({ ...(circle ? { circle } : {}), ...(onlyReviews ? {} : { show: "reviews" }) })}`}
               scroll={false}
@@ -293,23 +317,6 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
           </div>
         </div>
 
-        {curatedOnly && curatedIds.size === 0 && (
-          <div className="mx-4 mt-4 rounded-2xl bg-panel p-5">
-            <p className="text-[17px]">Pick the curators whose taste you trust.</p>
-            <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you curated them.</p>
-            <div className="mt-4 space-y-2">
-              {((everyone ?? []) as { id: string; username: string; display_name: string; hue: number }[]).map((f) => (
-                <div key={f.id} className="flex items-center gap-3">
-                  <Link href={`/u/${f.username}`} className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <Avatar name={f.display_name} hue={f.hue} size={34} />
-                    <span className="truncate">{f.display_name}</span>
-                  </Link>
-                  <CurateButton personId={f.id} name={f.display_name} curating={false} size="sm" />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
         <div className="mt-3">
           {logs.length === 0 ? (
             <div className="mx-4 rounded-3xl bg-panel p-6">
