@@ -89,7 +89,7 @@ export function Reactions({
           </button>
         ))}
         {picking ? (
-          <div className="inline-flex animate-fade items-center gap-0.5 rounded-2xl border border-line bg-panel px-1 py-0.5" role="group" aria-label="Pick a reaction">
+          <div className="grid animate-fade grid-cols-4 gap-0.5 rounded-2xl border border-line bg-panel p-1" role="group" aria-label="Pick a reaction">
             {EMOJIS.map((e) => (
               <button
                 key={e}
@@ -101,9 +101,6 @@ export function Reactions({
                 <span className="mt-0.5 text-[9px] leading-none text-mute">{labelFor(e)}</span>
               </button>
             ))}
-            <button onClick={() => setPicking(false)} className="h-9 w-7 text-sm text-mute" aria-label="Close">
-              ✕
-            </button>
           </div>
         ) : (
           <button
