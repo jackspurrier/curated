@@ -9,7 +9,7 @@ export function Logo({ size = 24, className = "" }: { size?: number; className?:
       aria-label="curated"
       role="img"
     >
-      <Sleeve className="self-center" style={{ height: "0.78em", width: "1.12em", marginRight: "0.08em", transform: "translateY(0.07em)" }} />
+      <Sleeve className="self-center" style={{ height: "0.92em", width: "1.3em", marginRight: "0.1em", transform: "translateY(0.12em)" }} />
       <span aria-hidden className="underline decoration-[0.07em] underline-offset-[0.16em]">
         rated
       </span>
@@ -41,7 +41,7 @@ export function Sleeve({ className = "", style }: { className?: string; style?: 
     <svg viewBox="0 0 34 24" className={className} style={style} aria-hidden>
       <circle cx="11" cy="12" r="10.5" fill="currentColor" />
       <circle cx="11" cy="12" r="3.2" fill="var(--disc-hole, #f6f4f0)" />
-      <rect x="12.4" y="1.9" width="20.2" height="20.2" fill="var(--disc-hole, #f6f4f0)" stroke="currentColor" strokeWidth="1.9" />
+      <rect x="12.6" y="2.15" width="19.7" height="19.7" fill="var(--disc-hole, #f6f4f0)" stroke="currentColor" strokeWidth="2.3" />
     </svg>
   );
 }
