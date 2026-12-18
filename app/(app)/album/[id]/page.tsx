@@ -20,7 +20,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
     ensureAlbum(id),
     supabase
       .from("logs")
-      .select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id), log_comments(count)")
+      .select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id, emoji), log_comments(count)")
       .eq("album_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("listen_list").select("user_id, profiles(display_name, hue, username)").eq("album_id", id),
@@ -126,7 +126,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
       )}
 
       <section className="mt-6">
-        <h2 className="px-5 text-sm font-semibold text-mute">{logs.length ? "What friends said" : "No one's logged this yet"}</h2>
+        <h2 className="mb-3 px-5 text-sm font-semibold text-mute">{logs.length ? "What friends said" : "No one's logged this yet"}</h2>
         {logs.map((l) => (
           <LogCard key={l.id} log={l} meId={profile.id} />
         ))}

@@ -56,12 +56,13 @@ create index if not exists logs_created_idx on public.logs (created_at desc);
 create index if not exists logs_album_idx on public.logs (album_id);
 create index if not exists logs_user_idx on public.logs (user_id, listened_on desc);
 
--- ---------- Likes on logs ----------
+-- ---------- Emoji reactions on logs ----------
 create table if not exists public.log_likes (
   log_id uuid not null references public.logs(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
+  emoji text not null default '❤️' check (emoji in ('❤️','🔥','🤯','🥲','😴','💯')),
   created_at timestamptz not null default now(),
-  primary key (log_id, user_id)
+  primary key (log_id, user_id, emoji)
 );
 
 -- ---------- Replies on reviews ----------
@@ -213,7 +214,7 @@ language sql stable security invoker set search_path = public as $$
   with me as (select auth.uid() as id),
   joined as (select distinct c.log_id from log_comments c, me where c.user_id = me.id)
   select * from (
-    select 'like'::text, ll.created_at, l.id, p.username, p.display_name, p.hue, a.title, a.artwork_url, null::text, true
+    select 'like'::text, ll.created_at, l.id, p.username, p.display_name, p.hue, a.title, a.artwork_url, ll.emoji, true
     from log_likes ll join logs l on l.id = ll.log_id join profiles p on p.id = ll.user_id join albums a on a.id = l.album_id, me
     where l.user_id = me.id and ll.user_id <> me.id
     union all

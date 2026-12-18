@@ -69,20 +69,20 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
                   }`}
                   aria-hidden
                 >
-                  {i.kind === "like" ? "♥" : "”"}
+                  {i.kind === "like" ? (i.body ?? "♥").slice(0, 2) : "”"}
                 </span>
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] leading-snug">
                   <b className="font-semibold">{i.actor_name}</b>{" "}
                   {i.kind === "like"
-                    ? "liked your review of"
+                    ? `reacted ${i.body ?? "❤️"} to your review of`
                     : i.on_mine
                       ? "replied to your review of"
                       : "also replied on"}{" "}
                   <b className="font-semibold">{i.album_title}</b>
                 </span>
-                {i.body && <span className="mt-0.5 line-clamp-2 block text-[15px] text-paper/75">&ldquo;{i.body}&rdquo;</span>}
+                {i.kind === "reply" && i.body && <span className="mt-0.5 line-clamp-2 block text-[15px] text-paper/75">&ldquo;{i.body}&rdquo;</span>}
                 <span className="mt-0.5 block text-xs text-mute">{timeAgo(i.at)}</span>
               </span>
               {i.album_art && (

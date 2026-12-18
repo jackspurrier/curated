@@ -1,64 +1,188 @@
 "use client";
 
 import Link from "next/link";
-import type { FeedLog } from "@/lib/types";
-import { LikeButton } from "./LikeButton";
-import { ShareButton } from "./ShareButton";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { Comment, FeedLog } from "@/lib/types";
+import { addComment } from "@/app/actions";
 import { Cover } from "./Cover";
 import { Stars } from "./Stars";
 import { Avatar } from "./Avatar";
+import { Reactions } from "./Reactions";
+import { ShareButton } from "./ShareButton";
 import { timeAgo } from "@/lib/time";
 
+function verb(log: FeedLog) {
+  if (log.review) return log.relisten ? "revisited" : "reviewed";
+  if (log.loved) return "loved";
+  if (log.rating) return "rated";
+  return log.relisten ? "relistened to" : "listened to";
+}
+
+/**
+ * A friend's log as a conversation starter: who, what, how they felt,
+ * reactions, the latest replies, and a box to join in without leaving the feed.
+ */
 export function LogCard({ log, meId, showUser = true }: { log: FeedLog; meId: string; showUser?: boolean }) {
-  const replies = log.log_comments?.[0]?.count ?? 0;
-  const mine = log.user_id === meId;
+  const total = log.log_comments?.[0]?.count ?? log.replies?.length ?? 0;
+  const [replies, setReplies] = useState<Comment[]>(log.replies ?? []);
+  const [count, setCount] = useState(total);
+  const href = `/review/${log.id}`;
+  const rating = log.rating != null ? Number(log.rating) : null;
 
   return (
-    <article className="flex gap-4 border-b border-line/60 px-5 py-5">
-      <Link href={`/album/${log.album_id}`} className="w-[84px] shrink-0">
-        <Cover album={log.albums} className="shadow-lg" thumb />
-      </Link>
-      <div className="min-w-0 flex-1">
-        {showUser && (
-          <Link href={`/u/${log.profiles.username}`} className="mb-1.5 flex items-center gap-2 text-sm">
-            <Avatar name={log.profiles.display_name} hue={log.profiles.hue} size={20} />
-            <span className="font-semibold">{log.profiles.display_name}</span>
-            <span className="text-mute">· {timeAgo(log.created_at)}</span>
-          </Link>
-        )}
-        <Link href={`/album/${log.album_id}`} className="block">
-          <p className="truncate font-display text-[22px] leading-tight">{log.albums.title}</p>
-          <p className="truncate text-sm text-mute">
-            {log.albums.artist}
-            {log.albums.kind === "EP" && <span className="ml-1.5 rounded bg-line px-1 py-px text-[10px] font-semibold text-paper/80">EP</span>}
+    <article className="mx-4 mb-3 overflow-hidden rounded-3xl bg-panel">
+      <div className="px-4 pt-4">
+        {showUser ? (
+          <div className="flex items-center gap-2.5">
+            <Link href={`/u/${log.profiles.username}`} className="shrink-0">
+              <Avatar name={log.profiles.display_name} hue={log.profiles.hue} size={34} />
+            </Link>
+            <p className="min-w-0 flex-1 text-[15px] leading-tight">
+              <Link href={`/u/${log.profiles.username}`} className="font-semibold">
+                {log.profiles.display_name}
+              </Link>{" "}
+              <span className="text-mute">{verb(log)}</span>
+              <span className="block text-xs text-mute">{timeAgo(log.created_at)}</span>
+            </p>
+            {log.loved && <span className="text-lg" aria-label="Loved">❤️</span>}
+          </div>
+        ) : (
+          <p className="text-xs text-mute">
+            {new Date(log.listened_on + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+            {log.relisten && " · relisten"}
           </p>
+        )}
+
+        <Link href={href} className="mt-3 flex gap-3.5 transition active:opacity-80">
+          <Cover album={log.albums} className="w-[76px] shrink-0 shadow-lg" thumb />
+          <div className="min-w-0 flex-1 pt-0.5">
+            <p className="line-clamp-2 font-display text-[22px] leading-[1.1]">{log.albums.title}</p>
+            <p className="truncate text-sm text-mute">
+              {log.albums.artist}
+              {log.albums.kind === "EP" && <span className="ml-1.5 rounded bg-line px-1 py-px text-[10px] font-semibold text-paper/80">EP</span>}
+            </p>
+            {rating ? (
+              <div className="mt-1.5">
+                <Stars value={rating} size={15} />
+              </div>
+            ) : null}
+          </div>
         </Link>
-        <div className="mt-1.5 flex items-center gap-2">
-          <Stars value={log.rating != null ? Number(log.rating) : null} />
-          {log.loved && (
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-label="Loved">
-              <path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.5 1.1 4.7 2.7 1.2-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z" fill="#ff5c4d" />
-            </svg>
-          )}
-          {log.relisten && <span className="text-xs text-mute">↻</span>}
-          {!showUser && <span className="text-xs text-mute">{new Date(log.listened_on + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>}
-        </div>
+
         {log.review && (
-          <Link href={`/review/${log.id}`} className="mt-2 block">
-            <p className="line-clamp-4 whitespace-pre-line text-[15px] leading-snug text-paper/90">{log.review}</p>
+          <Link href={href} className="mt-3 block rounded-2xl rounded-tl-md bg-ink/60 px-4 py-3">
+            <p className="line-clamp-6 whitespace-pre-line text-[15px] leading-snug text-paper/95">{log.review}</p>
           </Link>
         )}
-        <div className="mt-2 flex items-center gap-1">
-          <LikeButton logId={log.id} likes={log.log_likes} meId={meId} mine={mine} />
-          <Link href={`/review/${log.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm text-mute">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-              <path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            </svg>
-            {replies > 0 ? replies : "Reply"}
-          </Link>
-          <ShareButton compact title={`${log.albums.title}: ${log.profiles.display_name}'s review`} text={`${log.profiles.display_name} on ${log.albums.title} by ${log.albums.artist}`} url={`/review/${log.id}`} label="Share review" />
+
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <Reactions logId={log.id} reactions={log.log_likes} meId={meId} />
+          <ShareButton
+            compact
+            title={`${log.albums.title}: ${log.profiles.display_name}'s review`}
+            text={`${log.profiles.display_name} on ${log.albums.title} by ${log.albums.artist}`}
+            url={href}
+            label="Share review"
+          />
         </div>
       </div>
+
+      <Replies
+        logId={log.id}
+        href={href}
+        replies={replies}
+        total={count}
+        authorName={log.user_id === meId ? null : log.profiles.display_name}
+        onSent={(c) => {
+          setReplies((r) => [...r, c].slice(-3));
+          setCount((n) => n + 1);
+        }}
+      />
     </article>
+  );
+}
+
+function Replies({
+  logId,
+  href,
+  replies,
+  total,
+  authorName,
+  onSent,
+}: {
+  logId: string;
+  href: string;
+  replies: Comment[];
+  total: number;
+  authorName: string | null;
+  onSent: (c: Comment) => void;
+}) {
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState("");
+  const router = useRouter();
+  const hidden = total - replies.length;
+
+  function send(e: React.FormEvent) {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body) return;
+    setError("");
+    start(async () => {
+      const res = await addComment(logId, body);
+      if (res.error) return setError(res.error);
+      onSent(res.comment as Comment);
+      setText("");
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="mt-3 border-t border-line/60 bg-ink/25 px-4 pb-3 pt-2">
+      {hidden > 0 && (
+        <Link href={href} className="block py-1.5 text-sm font-medium text-gold">
+          View all {total} replies
+        </Link>
+      )}
+      {replies.map((c) => (
+        <div key={c.id} className="flex gap-2.5 py-1.5">
+          <Avatar name={c.profiles.display_name} hue={c.profiles.hue} size={24} />
+          <p className="min-w-0 flex-1 text-[14px] leading-snug">
+            <span className="font-semibold">{c.profiles.display_name}</span>{" "}
+            <span className="text-paper/85">{c.body.length > 220 ? c.body.slice(0, 217) + "…" : c.body}</span>
+            <span className="ml-1.5 text-xs text-mute">{timeAgo(c.created_at)}</span>
+          </p>
+        </div>
+      ))}
+
+      {open ? (
+        <form onSubmit={send} className="mt-1.5 flex items-center gap-2">
+          <label htmlFor={`r-${logId}`} className="sr-only">
+            Reply
+          </label>
+          <input
+            id={`r-${logId}`}
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={authorName ? `Reply to ${authorName}…` : "Add to the conversation…"}
+            className="h-10 min-w-0 flex-1 rounded-full border border-line bg-ink px-4 text-[15px] focus:border-gold focus:outline-none"
+          />
+          <button disabled={pending || !text.trim()} className="h-10 rounded-full bg-gold px-4 text-sm font-semibold text-ink disabled:opacity-40">
+            {pending ? "…" : "Send"}
+          </button>
+        </form>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="mt-1 flex h-10 w-full items-center rounded-full border border-line/80 px-4 text-left text-[15px] text-mute"
+        >
+          {total === 0 ? (authorName ? `Start a conversation with ${authorName}…` : "Waiting on replies. Share it?") : "Reply…"}
+        </button>
+      )}
+      {error && <p className="pt-1 text-sm text-coral">{error}</p>}
+    </div>
   );
 }

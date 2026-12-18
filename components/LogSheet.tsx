@@ -142,7 +142,7 @@ export function LogSheet({
           id="review"
           value={review}
           onChange={(e) => setReview(e.target.value)}
-          placeholder="What stuck with you? (optional)"
+          placeholder="What stuck with you? Friends can reply (optional)"
           rows={3}
           className="mt-5 w-full resize-none rounded-2xl border border-line bg-ink p-4 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
         />

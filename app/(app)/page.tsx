@@ -1,37 +1,118 @@
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
-import type { FeedLog } from "@/lib/types";
+import type { Album, Comment, FeedLog, Profile } from "@/lib/types";
 import { LogCard } from "@/components/LogCard";
 import { Cover } from "@/components/Cover";
+import { Avatar } from "@/components/Avatar";
 import { Mark } from "@/components/Mark";
+import { timeAgo } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-const SELECT = "*, profiles(username, display_name, hue), albums(*), log_likes(user_id), log_comments(count)";
+const SELECT = "*, profiles(username, display_name, hue), albums(*), log_likes(user_id, emoji), log_comments(count)";
+const PERSON = "profiles(username, display_name, hue)";
+type Person = Pick<Profile, "username" | "display_name" | "hue">;
+type MonthRow = { id: string; user_id: string; album_id: string; rating: number | null; review: string; created_at: string; albums: Album; profiles: Person };
+type ReplyRow = Comment;
 
-export default async function Feed() {
+function greeting(name: string) {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date()));
+  const part = h < 5 ? "Late one" : h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening";
+  return `${part}, ${name.split(" ")[0]}`;
+}
+
+export default async function Feed({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show } = await searchParams;
+  const onlyReviews = show === "reviews";
   const { supabase, profile } = await getMe();
-  // "Popular with friends" is what's been logged most this month.
-  const since = new Date(Date.now() - 30 * 864e5).toISOString();
-  const [{ data }, { data: recent }] = await Promise.all([
-    supabase.from("logs").select(SELECT).order("created_at", { ascending: false }).limit(40),
-    supabase.from("logs").select("album_id, rating, albums(id, title, artist, artwork_url, kind, year)").gte("created_at", since).limit(400),
+  const me = profile!;
+  const now = Date.now();
+  const week = new Date(now - 7 * 864e5).toISOString();
+  const month = new Date(now - 30 * 864e5).toISOString();
+
+  let feedQuery = supabase.from("logs").select(SELECT).order("created_at", { ascending: false }).limit(30);
+  if (onlyReviews) feedQuery = feedQuery.neq("review", "");
+
+  const [{ data: feedData }, { data: monthData }, { data: weekReplies }] = await Promise.all([
+    feedQuery,
+    supabase
+      .from("logs")
+      .select(`id, user_id, album_id, rating, review, created_at, albums(id, title, artist, artwork_url, kind, year), ${PERSON}`)
+      .gte("created_at", month)
+      .limit(500),
+    supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${PERSON}`).gte("created_at", week).order("created_at", { ascending: false }).limit(400),
   ]);
-  const logs = (data ?? []) as FeedLog[];
-  const tally = new Map<string, { album: FeedLog["albums"]; n: number; sum: number; rated: number }>();
-  for (const r of (recent ?? []) as unknown as { album_id: string; rating: number | null; albums: FeedLog["albums"] }[]) {
-    const t = tally.get(r.album_id) ?? { album: r.albums, n: 0, sum: 0, rated: 0 };
+  const logs = (feedData ?? []) as FeedLog[];
+  const monthRows = (monthData ?? []) as unknown as MonthRow[];
+  const replies = (weekReplies ?? []) as unknown as ReplyRow[];
+
+  // ---- Hot threads: reviews with the most replies this week, freshest first on ties.
+  const threads = new Map<string, { n: number; last: string; people: Map<string, Person>; lastBody: string; lastBy: string }>();
+  for (const r of replies) {
+    const t = threads.get(r.log_id) ?? { n: 0, last: r.created_at, people: new Map(), lastBody: r.body, lastBy: r.profiles.display_name };
     t.n++;
-    if (r.rating != null) {
-      t.sum += Number(r.rating);
-      t.rated++;
-    }
-    tally.set(r.album_id, t);
+    t.people.set(r.user_id, r.profiles);
+    threads.set(r.log_id, t);
   }
-  const popular = [...tally.values()].sort((a, b) => b.n - a.n || b.sum / (b.rated || 1) - a.sum / (a.rated || 1)).slice(0, 10);
+  const hotIds = [...threads.entries()]
+    .sort((a, b) => b[1].n - a[1].n || +new Date(b[1].last) - +new Date(a[1].last))
+    .slice(0, 6)
+    .map(([id]) => id);
+
+  // Latest replies for the cards on screen, plus the hot threads' own reviews.
+  const feedIds = logs.map((l) => l.id);
+  const missingHot = hotIds.filter((id) => !feedIds.includes(id));
+  const [{ data: cardReplies }, { data: hotLogs }] = await Promise.all([
+    feedIds.length
+      ? supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${PERSON}`).in("log_id", feedIds).order("created_at", { ascending: false }).limit(300)
+      : Promise.resolve({ data: [] }),
+    missingHot.length ? supabase.from("logs").select(SELECT).in("id", missingHot) : Promise.resolve({ data: [] }),
+  ]);
+  const byLog = new Map<string, Comment[]>();
+  for (const c of (cardReplies ?? []) as unknown as Comment[]) {
+    const list = byLog.get(c.log_id) ?? [];
+    if (list.length < 2) list.unshift(c); // newest two, shown oldest first
+    byLog.set(c.log_id, list);
+  }
+  for (const l of logs) l.replies = byLog.get(l.id) ?? [];
+  const logById = new Map<string, FeedLog>([...logs, ...((hotLogs ?? []) as unknown as FeedLog[])].map((l) => [l.id, l]));
+  const hot = hotIds.map((id) => ({ log: logById.get(id), t: threads.get(id)! })).filter((h) => h.log) as { log: FeedLog; t: NonNullable<ReturnType<typeof threads.get>> }[];
+
+  // ---- This week's pulse.
+  const weekRows = monthRows.filter((r) => r.created_at >= week);
+  const rated = weekRows.filter((r) => r.rating != null).map((r) => Number(r.rating));
+  const avg = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
+  const reviewsThisWeek = weekRows.filter((r) => r.review).length;
+
+  const perAlbum = new Map<string, { album: Album; n: number; sum: number; rated: number; by: Map<string, Person> }>();
+  for (const r of monthRows) {
+    const a = perAlbum.get(r.album_id) ?? { album: r.albums, n: 0, sum: 0, rated: 0, by: new Map() };
+    a.n++;
+    a.by.set(r.user_id, r.profiles);
+    if (r.rating != null) {
+      a.sum += Number(r.rating);
+      a.rated++;
+    }
+    perAlbum.set(r.album_id, a);
+  }
+  const popular = [...perAlbum.values()].sort((a, b) => b.n - a.n || b.sum / (b.rated || 1) - a.sum / (a.rated || 1)).slice(0, 10);
+  const topRated = [...perAlbum.values()].filter((a) => a.rated > 0).sort((a, b) => b.sum / b.rated - a.sum / a.rated || b.rated - a.rated)[0];
+
+  const activity = new Map<string, { p: Person; n: number }>();
+  for (const r of weekRows) activity.set(r.user_id, { p: r.profiles, n: (activity.get(r.user_id)?.n ?? 0) + 1 });
+  for (const r of replies) activity.set(r.user_id, { p: r.profiles, n: (activity.get(r.user_id)?.n ?? 0) + 1 });
+  const onARoll = [...activity.values()].sort((a, b) => b.n - a.n)[0];
+  const seenAt = me.activity_seen_at ?? "";
+
+  const tiles = [
+    { k: "Albums logged", v: String(weekRows.length) },
+    { k: "Reviews", v: String(reviewsThisWeek) },
+    { k: "Replies", v: String(replies.length) },
+    { k: "Avg rating", v: avg ? avg.toFixed(1) : "–" },
+  ];
 
   return (
-    <main>
+    <main className="pb-4">
       <header className="safe-top sticky top-0 z-20 bg-ink/85 backdrop-blur-xl">
         <div className="flex items-center justify-between px-5 py-3">
           <div className="flex items-center gap-2">
@@ -51,17 +132,119 @@ export default async function Feed() {
         </div>
       </header>
 
-      {popular.length > 0 && (
-        <section className="pt-2">
-          <h2 className="px-5 text-sm font-semibold text-mute">Popular with friends this month</h2>
-          <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-2">
+      {/* ---- Pulse ---- */}
+      <section className="px-5 pt-2">
+        <h1 className="font-display text-[34px] leading-tight">{greeting(me.display_name)}</h1>
+        <p className="text-sm text-mute">Here&apos;s what the group has been playing this week.</p>
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          {tiles.map((t) => (
+            <div key={t.k} className="rounded-2xl bg-panel px-2.5 py-3">
+              <p className="font-display text-[28px] leading-none">{t.v}</p>
+              <p className="mt-1 text-[11px] leading-tight text-mute">{t.k}</p>
+            </div>
+          ))}
+        </div>
+
+        {(topRated || onARoll) && (
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {topRated && (
+              <Link href={`/album/${topRated.album.id}`} className="relative overflow-hidden rounded-2xl bg-panel p-3">
+                {topRated.album.artwork_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={topRated.album.artwork_url.replace(/\/\d+x\d+bb\./, "/300x300bb.")} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-150 object-cover opacity-25 blur-2xl" />
+                )}
+                <span className="relative block text-[11px] font-semibold text-gold">Top rated this month</span>
+                <span className="relative mt-2 flex items-center gap-2.5">
+                  <Cover album={topRated.album} className="w-11 shrink-0" rounded="rounded" thumb />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{topRated.album.title}</span>
+                    <span className="block text-sm text-gold">★ {(topRated.sum / topRated.rated).toFixed(1)}</span>
+                  </span>
+                </span>
+              </Link>
+            )}
+            {onARoll && (
+              <Link href={`/u/${onARoll.p.username}`} className="rounded-2xl bg-panel p-3">
+                <span className="block text-[11px] font-semibold text-coral">On a roll 🔥</span>
+                <span className="mt-2 flex items-center gap-2.5">
+                  <Avatar name={onARoll.p.display_name} hue={onARoll.p.hue} size={44} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{onARoll.p.display_name}</span>
+                    <span className="block text-sm text-mute">
+                      {onARoll.n} {onARoll.n === 1 ? "post" : "posts"} this week
+                    </span>
+                  </span>
+                </span>
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ---- Hot threads ---- */}
+      {hot.length > 0 && (
+        <section className="mt-7">
+          <div className="flex items-baseline justify-between px-5">
+            <h2 className="font-display text-[24px]">Catch up</h2>
+            <span className="text-xs text-mute">Busiest threads this week</span>
+          </div>
+          <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
+            {hot.map(({ log, t }) => {
+              const unread = seenAt && t.last > seenAt;
+              return (
+                <Link key={log.id} href={`/review/${log.id}`} className="relative w-[268px] shrink-0 snap-start overflow-hidden rounded-3xl bg-panel p-4">
+                  {log.albums.artwork_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={log.albums.artwork_url.replace(/\/\d+x\d+bb\./, "/300x300bb.")} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-150 object-cover opacity-20 blur-2xl" />
+                  )}
+                  <span className="relative flex items-center gap-3">
+                    <Cover album={log.albums} className="w-12 shrink-0" rounded="rounded" thumb />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{log.albums.title}</span>
+                      <span className="block truncate text-xs text-mute">{log.profiles.display_name}&apos;s review</span>
+                    </span>
+                    {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-coral" aria-label="New replies" />}
+                  </span>
+                  <span className="relative mt-3 line-clamp-2 block text-[14px] leading-snug text-paper/90">
+                    <b className="font-semibold">{t.lastBy}:</b> {t.lastBody}
+                  </span>
+                  <span className="relative mt-3 flex items-center justify-between">
+                    <span className="flex -space-x-2">
+                      {[...t.people.values()].slice(0, 5).map((p) => (
+                        <span key={p.username} className="rounded-full ring-2 ring-panel">
+                          <Avatar name={p.display_name} hue={p.hue} size={24} />
+                        </span>
+                      ))}
+                    </span>
+                    <span className="text-xs text-mute">
+                      {t.n} {t.n === 1 ? "reply" : "replies"} · {timeAgo(t.last)}
+                    </span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ---- Popular ---- */}
+      {popular.length > 1 && (
+        <section className="mt-7">
+          <h2 className="px-5 font-display text-[24px]">On repeat</h2>
+          <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
             {popular.map((p) => (
-              <Link key={p.album.id} href={`/album/${p.album.id}`} className="w-[128px] shrink-0 snap-start">
+              <Link key={p.album.id} href={`/album/${p.album.id}`} className="w-[116px] shrink-0 snap-start">
                 <Cover album={p.album} className="shadow-lg" thumb />
                 <p className="mt-2 truncate text-sm font-semibold">{p.album.title}</p>
-                <p className="truncate text-xs text-mute">
-                  {p.n} {p.n === 1 ? "listen" : "listens"}
-                  {p.rated ? ` · ★ ${(p.sum / p.rated).toFixed(1)}` : ""}
+                <p className="flex items-center gap-1 text-xs text-mute">
+                  <span className="flex -space-x-1.5">
+                    {[...p.by.values()].slice(0, 3).map((x) => (
+                      <span key={x.username} className="rounded-full ring-2 ring-ink">
+                        <Avatar name={x.display_name} hue={x.hue} size={16} />
+                      </span>
+                    ))}
+                  </span>
+                  {p.rated ? `★ ${(p.sum / p.rated).toFixed(1)}` : `${p.n} logs`}
                 </p>
               </Link>
             ))}
@@ -69,26 +252,47 @@ export default async function Feed() {
         </section>
       )}
 
-      <section className="mt-4">
-        <h2 className="px-5 text-sm font-semibold text-mute">Latest from friends</h2>
-        {logs.length === 0 ? (
-          <div className="mx-5 mt-4 rounded-3xl bg-panel p-6">
-            <p className="font-display text-3xl leading-tight">
-              Hi {profile?.display_name}. <em className="text-gold">What are you listening to?</em>
-            </p>
-            <p className="mt-2 text-mute">Log your first album and invite a few friends. Their ratings and reviews show up here.</p>
-            <div className="mt-5 flex gap-2">
-              <Link href="/search?log=1" className="rounded-full bg-gold px-5 py-3 font-semibold text-ink">
-                Log an album
+      {/* ---- Feed ---- */}
+      <section className="mt-7">
+        <div className="flex items-center justify-between px-5">
+          <h2 className="font-display text-[24px]">Latest</h2>
+          <div className="flex gap-1.5">
+            {[
+              ["", "All"],
+              ["reviews", "Reviews"],
+            ].map(([k, label]) => (
+              <Link
+                key={k}
+                href={k ? `/?show=${k}` : "/"}
+                scroll={false}
+                replace
+                className={`h-8 rounded-full px-3 text-sm font-medium leading-8 ${(show ?? "") === k ? "bg-paper text-ink" : "bg-panel text-mute"}`}
+              >
+                {label}
               </Link>
-              <Link href="/invite" className="rounded-full bg-ink px-5 py-3 font-semibold">
-                Invite friends
-              </Link>
-            </div>
+            ))}
           </div>
-        ) : (
-          logs.map((l) => <LogCard key={l.id} log={l} meId={profile!.id} />)
-        )}
+        </div>
+        <div className="mt-3">
+          {logs.length === 0 ? (
+            <div className="mx-4 rounded-3xl bg-panel p-6">
+              <p className="font-display text-3xl leading-tight">
+                {onlyReviews ? "No reviews yet." : "Quiet in here."} <em className="text-gold">Start something.</em>
+              </p>
+              <p className="mt-2 text-mute">Log an album and write a line or two. That gives friends something to react to.</p>
+              <div className="mt-5 flex gap-2">
+                <Link href="/search?log=1" className="rounded-full bg-gold px-5 py-3 font-semibold text-ink">
+                  Log an album
+                </Link>
+                <Link href="/invite" className="rounded-full bg-ink px-5 py-3 font-semibold">
+                  Invite friends
+                </Link>
+              </div>
+            </div>
+          ) : (
+            logs.map((l) => <LogCard key={l.id} log={l} meId={me.id} />)
+          )}
+        </div>
       </section>
     </main>
   );

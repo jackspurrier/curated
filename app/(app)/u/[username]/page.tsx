@@ -27,7 +27,7 @@ export default async function ProfilePage({
   const [{ data: logsData }, { data: queueData }] = await Promise.all([
     supabase
       .from("logs")
-      .select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id), log_comments(count)")
+      .select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id, emoji), log_comments(count)")
       .eq("user_id", person.id)
       .order("listened_on", { ascending: false })
       .order("created_at", { ascending: false }),

@@ -7,7 +7,7 @@ import { Stars } from "@/components/Stars";
 import { Avatar } from "@/components/Avatar";
 import { BackButton } from "@/components/BackButton";
 import { ShareButton } from "@/components/ShareButton";
-import { LikeButton } from "@/components/LikeButton";
+import { Reactions } from "@/components/Reactions";
 import { Thread } from "./Thread";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const { supabase, profile } = await getMe();
   const [{ data: log }, { data: comments }] = await Promise.all([
-    supabase.from("logs").select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id)").eq("id", id).maybeSingle(),
+    supabase.from("logs").select("*, profiles(username, display_name, hue), albums(*), log_likes(user_id, emoji)").eq("id", id).maybeSingle(),
     supabase.from("log_comments").select("*, profiles(username, display_name, hue)").eq("log_id", id).order("created_at"),
   ]);
   if (!log || !profile) notFound();
@@ -82,7 +82,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           )}
 
           <div className="mt-4">
-            <LikeButton logId={l.id} likes={l.log_likes} meId={profile.id} mine={mine} />
+            <Reactions logId={l.id} reactions={l.log_likes} meId={profile.id} size="lg" />
           </div>
         </div>
       </section>

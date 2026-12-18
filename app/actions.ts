@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { lookupAlbum } from "@/lib/itunes";
 import { findSpotifyUrl } from "@/lib/spotify";
+import { EMOJIS } from "@/lib/emoji";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -89,10 +90,11 @@ export async function deleteLog(id: string) {
   revalidatePath("/", "layout");
 }
 
-export async function toggleLike(logId: string, liked: boolean) {
+export async function toggleReaction(logId: string, emoji: string, on: boolean) {
   const { supabase, user } = await requireUser();
-  if (liked) await supabase.from("log_likes").delete().eq("log_id", logId).eq("user_id", user.id);
-  else await supabase.from("log_likes").insert({ log_id: logId, user_id: user.id });
+  if (!(EMOJIS as readonly string[]).includes(emoji)) return;
+  if (on) await supabase.from("log_likes").delete().eq("log_id", logId).eq("user_id", user.id).eq("emoji", emoji);
+  else await supabase.from("log_likes").insert({ log_id: logId, user_id: user.id, emoji });
   revalidatePath("/", "layout");
 }
 

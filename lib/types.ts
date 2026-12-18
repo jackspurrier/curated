@@ -44,9 +44,12 @@ export type Artist = {
 export type FeedLog = Log & {
   profiles: Pick<Profile, "username" | "display_name" | "hue">;
   albums: Album;
-  log_likes: { user_id: string }[];
+  log_likes: Reaction[];
   log_comments?: { count: number }[];
+  replies?: Comment[];
 };
+
+export type Reaction = { user_id: string; emoji?: string };
 
 export type Comment = {
   id: string;
