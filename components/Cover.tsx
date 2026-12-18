@@ -30,7 +30,7 @@ export function Cover({
           {album.title}
         </div>
       )}
-      <div className={`pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/10 ${rounded}`} />
+      <div className={`pointer-events-none absolute inset-0 ring-1 ring-inset ring-black/5 ${rounded}`} />
     </div>
   );
 }

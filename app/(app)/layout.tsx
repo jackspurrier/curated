@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-8 text-center">
         <p className="font-display text-3xl">You&apos;re not on the list yet</p>
-        <p className="text-mute">Curated is invite-only. Ask a friend who&apos;s in to invite {user.email}.</p>
+        <p className="text-mute">curated is invite-only. Ask a friend who&apos;s in to invite {user.email}.</p>
         <form action="/auth/signout" method="post">
           <button className="text-gold">Sign out</button>
         </form>

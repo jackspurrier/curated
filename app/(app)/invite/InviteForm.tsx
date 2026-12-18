@@ -11,8 +11,8 @@ export function InviteForm() {
 
   function share() {
     const url = window.location.origin;
-    const text = `Join me on Curated, where we rate albums together: ${url}`;
-    if (navigator.share) navigator.share({ title: "Curated", text, url }).catch(() => {});
+    const text = `Join me on curated, where we rate albums together: ${url}`;
+    if (navigator.share) navigator.share({ title: "curated", text, url }).catch(() => {});
     else
       navigator.clipboard?.writeText(text).then(() => {
         setCopied(true);
@@ -55,7 +55,7 @@ export function InviteForm() {
       </form>
       {msg && <p className={`mt-2 text-sm ${msg.ok ? "text-mint" : "text-coral"}`}>{msg.text}</p>}
       <button onClick={share} className="mt-4 h-12 w-full rounded-2xl bg-panel font-medium">
-        {copied ? "Link copied" : "Share the Curated link"}
+        {copied ? "Link copied" : "Share the link"}
       </button>
     </div>
   );

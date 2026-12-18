@@ -1,10 +1,43 @@
-export function Mark({ size = 28 }: { size?: number }) {
+/**
+ * The curated wordmark: a record sliding out to the left forms the "c",
+ * so it reads "cu" + "rated", with "rated" underlined.
+ */
+export function Logo({ size = 24, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <circle cx="20" cy="16" r="9.5" fill="#ffb43d" />
-      <circle cx="20" cy="16" r="5.5" fill="none" stroke="#0e0d12" strokeOpacity=".35" strokeWidth=".8" />
-      <circle cx="20" cy="16" r="2" fill="#0e0d12" />
-      <rect x="3" y="6" width="19" height="20" rx="2.2" fill="#ff5c4d" />
+    <span
+      className={`inline-flex items-baseline font-medium leading-none text-paper ${className}`}
+      style={{ fontSize: size, letterSpacing: "-0.035em" }}
+      aria-label="curated"
+      role="img"
+    >
+      <Disc className="self-center" style={{ height: "0.8em", width: "0.8em", marginRight: "-0.13em", transform: "translateY(0.09em)" }} />
+      <span aria-hidden>u</span>
+      <span aria-hidden className="underline decoration-[0.07em] underline-offset-[0.16em]">
+        rated
+      </span>
+    </span>
+  );
+}
+
+/** A record with its right edge tucked away, reading as a "c". */
+export function Disc({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden>
+      <defs>
+        <clipPath id="disc-out">
+          <rect x="0" y="0" width="17.5" height="24" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#disc-out)">
+        <circle cx="12" cy="12" r="11.5" fill="currentColor" />
+        <circle cx="12" cy="12" r="8" fill="none" stroke="var(--disc-hole, #f6f4f0)" strokeOpacity=".22" strokeWidth=".5" />
+        <circle cx="12" cy="12" r="3.4" fill="var(--disc-hole, #f6f4f0)" />
+      </g>
     </svg>
   );
+}
+
+/** The mark on its own, for tight spots. */
+export function Mark({ size = 22 }: { size?: number }) {
+  return <Disc style={{ width: size, height: size }} />;
 }

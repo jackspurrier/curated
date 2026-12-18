@@ -14,8 +14,8 @@ function Star({ fill, size }: { fill: number; size: number }) {
         </clipPath>
       </defs>
       <path d={PATH} fill="currentColor" className="text-line" />
-      {fill === 1 && <path d={PATH} fill="#ffb43d" />}
-      {fill === 0.5 && <path d={PATH} fill="#ffb43d" clipPath={`url(#h${size})`} />}
+      {fill === 1 && <path d={PATH} fill="#151515" />}
+      {fill === 0.5 && <path d={PATH} fill="#151515" clipPath={`url(#h${size})`} />}
     </svg>
   );
 }

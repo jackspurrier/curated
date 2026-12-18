@@ -20,8 +20,8 @@ export default function GlobalError({ error }: { error: Error }) {
   }, [error]);
   return (
     <html lang="en">
-      <body style={{ background: "#0e0d12", color: "#f3f0ea", fontFamily: "system-ui", display: "grid", placeItems: "center", minHeight: "100dvh", margin: 0 }}>
-        <a href="/" style={{ color: "#ffb43d" }}>Reload Curated</a>
+      <body style={{ background: "#f6f4f0", color: "#151515", fontFamily: "Helvetica, Arial, sans-serif", display: "grid", placeItems: "center", minHeight: "100dvh", margin: 0 }}>
+        <a href="/" style={{ color: "#151515" }}>reload curated</a>
       </body>
     </html>
   );

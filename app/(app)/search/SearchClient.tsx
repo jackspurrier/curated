@@ -90,7 +90,7 @@ export function SearchClient() {
   return (
     <main>
       <header className="safe-top sticky top-0 z-20 bg-ink/90 px-5 pb-3 backdrop-blur-xl">
-        <h1 className="pt-3 font-display text-[34px] leading-tight">{logMode ? "What did you play?" : "Find an album"}</h1>
+        <h1 className="pt-3 font-display text-[34px] leading-tight">{logMode ? "what did you play?" : "search"}</h1>
         <div className="relative mt-3">
           <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-mute" width="20" height="20" viewBox="0 0 24 24" aria-hidden>
             <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -126,9 +126,9 @@ export function SearchClient() {
           <div className="mt-3 flex gap-2" role="tablist" aria-label="Filter results">
             {(
               [
-                ["all", `All ${albums.length}`],
-                ["LP", `Albums ${counts.LP}`],
-                ["EP", `EPs ${counts.EP}`],
+                ["all", `all ${albums.length}`],
+                ["LP", `albums ${counts.LP}`],
+                ["EP", `eps ${counts.EP}`],
               ] as [Filter, string][]
             ).map(([k, label]) => (
               <button
@@ -149,7 +149,7 @@ export function SearchClient() {
         <div className="px-5 pt-2">
           {recent.length > 0 && (
             <>
-              <h2 className="text-sm font-semibold text-mute">Recent searches</h2>
+              <h2 className="text-sm text-mute">recent</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {recent.map((r) => (
                   <button key={r} onClick={() => setQ(r)} className="h-10 rounded-full bg-panel px-4 text-sm">
@@ -160,7 +160,7 @@ export function SearchClient() {
             </>
           )}
           <div className="mt-8 rounded-2xl bg-panel p-4 text-sm text-mute">
-            <p className="font-semibold text-paper">Tip</p>
+            <p className="font-medium text-paper">tip</p>
             <p className="mt-1">
               Type the album <em>and</em> the artist to jump straight to it, like &ldquo;blue joni&rdquo; or &ldquo;in rainbows radiohead&rdquo;. Singles, karaoke and
               tribute albums are left out.
@@ -171,7 +171,7 @@ export function SearchClient() {
         <div className="pb-6">
           {artists.length > 0 && filter === "all" && (
             <section className="pt-1">
-              <h2 className="px-5 text-sm font-semibold text-mute">Artists</h2>
+              <h2 className="px-5 text-sm font-semibold text-mute">artists</h2>
               <div className="no-scrollbar mt-3 flex gap-4 overflow-x-auto px-5 pb-1">
                 {artists.map((a) => (
                   <Link key={a.id} href={`/artist/${a.id}`} onClick={() => remember(q.trim())} className="w-[84px] shrink-0 text-center">
@@ -185,7 +185,7 @@ export function SearchClient() {
 
           {top && (
             <section className="mt-5 px-5">
-              <h2 className="text-sm font-semibold text-mute">Top result</h2>
+              <h2 className="text-sm font-semibold text-mute">top result</h2>
               <div className="mt-3 flex items-center gap-4 rounded-3xl bg-panel p-3">
                 <button onClick={() => pick(top)} className="w-[104px] shrink-0 transition active:scale-[.97]" aria-label={`Open ${top.title}`}>
                   <Cover album={top} className="shadow-lg" />
@@ -215,7 +215,7 @@ export function SearchClient() {
 
           {rest.length > 0 && (
             <section className="mt-5">
-              <h2 className="px-5 text-sm font-semibold text-mute">{filter === "EP" ? "EPs" : filter === "LP" ? "Albums" : "More results"}</h2>
+              <h2 className="px-5 text-sm font-semibold text-mute">{filter === "EP" ? "eps" : filter === "LP" ? "albums" : "more"}</h2>
               <ul className="mt-1">
                 {rest.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 px-5 py-2.5">

@@ -30,13 +30,13 @@ const icons = {
 export function TabBar({ username, unread = 0 }: { username: string; unread?: number }) {
   const path = usePathname();
   const tabs = [
-    { href: "/", label: "Friends", icon: icons.feed, active: path === "/" },
-    { href: "/search", label: "Search", icon: icons.search, active: path.startsWith("/search") },
-    { href: "/activity", label: "Activity", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
-    { href: `/u/${username}`, label: "You", icon: icons.me, active: path === `/u/${username}` },
+    { href: "/", label: "friends", icon: icons.feed, active: path === "/" },
+    { href: "/search", label: "search", icon: icons.search, active: path.startsWith("/search") },
+    { href: "/activity", label: "activity", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
+    { href: `/u/${username}`, label: "you", icon: icons.me, active: path === `/u/${username}` },
   ];
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-ink/85 backdrop-blur-xl">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-xl items-stretch justify-around px-2 pt-1.5">
         {tabs.slice(0, 2).map((t) => (
           <Tab key={t.href} {...t} />
@@ -44,7 +44,7 @@ export function TabBar({ username, unread = 0 }: { username: string; unread?: nu
         <Link
           href="/search?log=1"
           aria-label="Log an album"
-          className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-gold text-ink shadow-[0_8px_30px_-6px_rgba(255,180,61,.6)] transition active:scale-95"
+          className="-mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-paper text-ink transition active:scale-95"
         >
           <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden>
             <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />

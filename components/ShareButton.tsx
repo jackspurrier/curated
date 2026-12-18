@@ -38,7 +38,7 @@ export function ShareButton({ title, text, url, label = "Share", compact = false
     );
 
   return (
-    <button onClick={share} className="mt-3 flex h-10 items-center gap-2 rounded-full bg-black/35 px-4 text-sm font-medium text-paper backdrop-blur">
+    <button onClick={share} className="mt-3 flex h-10 items-center gap-2 rounded-full bg-panel/80 px-4 text-sm font-medium text-paper backdrop-blur">
       {icon}
       {copied ? "Link copied" : label}
     </button>

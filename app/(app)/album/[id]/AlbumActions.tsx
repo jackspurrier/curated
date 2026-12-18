@@ -24,7 +24,7 @@ export function AlbumActions({
   return (
     <>
       {myLog && (
-        <button onClick={() => setOpen("edit")} className="mx-auto mt-4 flex items-center gap-2 rounded-full bg-black/30 px-4 py-2 text-sm backdrop-blur">
+        <button onClick={() => setOpen("edit")} className="mx-auto mt-4 flex items-center gap-2 rounded-full bg-panel/80 px-4 py-2 text-sm backdrop-blur">
           <span className="text-mute">You</span>
           {myLog.rating ? <Stars value={Number(myLog.rating)} /> : <span>listened</span>}
           {myLog.loved && <span className="text-coral">♥</span>}
@@ -48,7 +48,7 @@ export function AlbumActions({
           }
           aria-pressed={listed}
           aria-label={listed ? "On your up next list" : "Add to up next"}
-          className={`flex h-14 w-14 items-center justify-center rounded-2xl transition ${listed ? "bg-mint text-ink" : "bg-black/35 text-paper backdrop-blur"}`}
+          className={`flex h-14 w-14 items-center justify-center rounded-2xl transition ${listed ? "bg-mint text-ink" : "bg-panel/80 text-paper backdrop-blur"}`}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
             <path d="M6 3h12v18l-6-4-6 4z" fill={listed ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />

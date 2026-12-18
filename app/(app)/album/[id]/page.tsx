@@ -49,13 +49,13 @@ export default async function AlbumPage({ params }: { params: Promise<{ id: stri
       <section className="relative overflow-hidden">
         {album.artwork_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={album.artwork_url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-3xl" />
+          <img src={album.artwork_url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-30 blur-3xl" />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-ink/30 via-ink/60 to-ink" />
         <div className="safe-top relative px-5 pb-6">
           <BackButton />
           <div className="mx-auto mt-2 w-[64%] max-w-[300px]">
-            <Cover album={album} rounded="rounded-xl" className="shadow-[0_30px_60px_-15px_rgba(0,0,0,.8)]" />
+            <Cover album={album} rounded="rounded-xl" className="shadow-[0_24px_48px_-20px_rgba(0,0,0,.35)]" />
           </div>
           <h1 className="mt-6 text-center font-display text-[38px] leading-[1.05]">{album.title}</h1>
           {album.artist_id ? (

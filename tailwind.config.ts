@@ -5,19 +5,21 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#0e0d12",
-        panel: "#17161d",
-        line: "#2a2832",
-        mute: "#8d8a99",
-        paper: "#f3f0ea",
-        gold: "#ffb43d",
-        coral: "#ff5c4d",
-        mint: "#5be0a8",
+        // Named by role. ink = page, panel = cards, paper = text, gold = primary action.
+        ink: "#f6f4f0",
+        panel: "#ffffff",
+        line: "#e4e0d9",
+        mute: "#8a857c",
+        paper: "#151515",
+        gold: "#151515",
+        coral: "#d6402f",
+        mint: "#151515",
       },
       fontFamily: {
-        display: ["'Instrument Serif'", "Georgia", "serif"],
-        sans: ["'Inter Tight'", "system-ui", "-apple-system", "sans-serif"],
+        display: ["'Hanken Grotesk'", "'Helvetica Neue'", "Helvetica", "Arial", "sans-serif"],
+        sans: ["'Hanken Grotesk'", "'Helvetica Neue'", "Helvetica", "Arial", "sans-serif"],
       },
+      borderRadius: { md: "3px", lg: "4px", xl: "6px", "2xl": "8px", "3xl": "10px" },
       keyframes: {
         rise: { from: { transform: "translateY(100%)" }, to: { transform: "translateY(0)" } },
         fade: { from: { opacity: "0" }, to: { opacity: "1" } },

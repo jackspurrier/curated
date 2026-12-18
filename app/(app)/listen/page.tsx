@@ -27,7 +27,7 @@ export default async function UpNext() {
   return (
     <main>
       <header className="safe-top px-5 pt-4">
-        <h1 className="font-display text-[34px] leading-tight">Up next</h1>
+        <h1 className="font-display text-[34px] leading-tight">up next</h1>
         <p className="text-sm text-mute">Albums you&apos;ve saved to play. Log one and it drops off the list.</p>
       </header>
 
@@ -48,7 +48,7 @@ export default async function UpNext() {
 
       {friendPicks.length > 0 && (
         <section className="mt-8">
-          <h2 className="px-5 text-sm font-semibold text-mute">On friends&apos; lists</h2>
+          <h2 className="px-5 text-sm font-semibold text-mute">on friends&apos; lists</h2>
           <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
             {friendPicks.map((r) => (
               <Link key={r.album_id} href={`/album/${r.album_id}`} className="w-[120px] shrink-0">

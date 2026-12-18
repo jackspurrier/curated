@@ -1,23 +1,24 @@
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
 body {
-  background: #0e0d12;
-  color: #f3f0ea;
+  background: #f6f4f0;
+  color: #151515;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }
 
 body {
-  font-family: "Inter Tight", system-ui, -apple-system, sans-serif;
+  font-family: "Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-feature-settings: "ss01", "tnum";
   overscroll-behavior-y: none;
 }
 
@@ -29,8 +30,23 @@ select {
   font-size: 16px; /* stops iOS zooming into fields */
 }
 
+/* Large type sits tight and quiet; no italics anywhere. */
+.font-display {
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+em {
+  font-style: normal;
+  color: #8a857c;
+}
+b,
+strong,
+.font-semibold {
+  font-weight: 500;
+}
+
 :focus-visible {
-  outline: 2px solid #ffb43d;
+  outline: 2px solid #151515;
   outline-offset: 2px;
 }
 

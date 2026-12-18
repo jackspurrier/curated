@@ -53,7 +53,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
       <section className="relative overflow-hidden">
         {artist.image && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={artist.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-45 blur-3xl" />
+          <img src={artist.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-30 blur-3xl" />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-ink/20 via-ink/60 to-ink" />
         <div className="safe-top relative px-5 pb-6">
@@ -67,20 +67,20 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-black/30 px-4 py-3 backdrop-blur">
+            <div className="rounded-2xl bg-panel/80 px-4 py-3 backdrop-blur">
               <p className="font-display text-3xl leading-none">
                 {loggedCount}
                 <span className="text-lg text-mute">/{albums.length}</span>
               </p>
               <p className="mt-1 text-xs text-mute">you&apos;ve logged</p>
             </div>
-            <div className="rounded-2xl bg-black/30 px-4 py-3 backdrop-blur">
+            <div className="rounded-2xl bg-panel/80 px-4 py-3 backdrop-blur">
               <p className="font-display text-3xl leading-none">{listeners.size}</p>
               <p className="mt-1 text-xs text-mute">{listeners.size === 1 ? "friend has" : "friends have"} logged them</p>
             </div>
           </div>
           {fav && groupFavourite && (
-            <Link href={`/album/${fav.id}`} className="mt-2 flex items-center gap-3 rounded-2xl bg-black/30 p-2 pr-4 backdrop-blur">
+            <Link href={`/album/${fav.id}`} className="mt-2 flex items-center gap-3 rounded-2xl bg-panel/80 p-2 pr-4 backdrop-blur">
               <Cover album={fav} className="w-12 shrink-0" rounded="rounded" thumb />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs text-mute">Friends&apos; favourite</span>

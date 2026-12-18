@@ -78,7 +78,7 @@ export function LogSheet({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={`Log ${album.title}`}>
-      <button aria-label="Close" className="absolute inset-0 animate-fade bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <button aria-label="Close" className="absolute inset-0 animate-fade bg-paper/25 backdrop-blur-sm" onClick={onClose} />
       <div className="safe-bottom relative max-h-[92dvh] w-full max-w-xl animate-rise overflow-y-auto rounded-t-[28px] bg-panel px-5 pt-3">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
 
@@ -100,8 +100,8 @@ export function LogSheet({
             <svg width="26" height="26" viewBox="0 0 24 24" className={loved ? "animate-pop" : ""} aria-hidden>
               <path
                 d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.5 1.1 4.7 2.7 1.2-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"
-                fill={loved ? "#ff5c4d" : "none"}
-                stroke={loved ? "#ff5c4d" : "#8d8a99"}
+                fill={loved ? "#d6402f" : "none"}
+                stroke={loved ? "#d6402f" : "#8a857c"}
                 strokeWidth="1.8"
               />
             </svg>

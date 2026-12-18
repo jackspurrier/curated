@@ -33,7 +33,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <section className="relative overflow-hidden">
         {l.albums.artwork_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={l.albums.artwork_url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-3xl" />
+          <img src={l.albums.artwork_url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-25 blur-3xl" />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-ink/30 via-ink/70 to-ink" />
         <div className="safe-top relative px-5 pb-5">
@@ -54,7 +54,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
           <div className="mt-5 flex gap-4">
             <Link href={`/album/${l.album_id}`} className="w-[112px] shrink-0">
-              <Cover album={l.albums} rounded="rounded-lg" className="shadow-[0_20px_40px_-12px_rgba(0,0,0,.8)]" />
+              <Cover album={l.albums} rounded="rounded-lg" className="shadow-[0_18px_36px_-16px_rgba(0,0,0,.35)]" />
             </Link>
             <div className="min-w-0 flex-1 pt-1">
               <Link href={`/album/${l.album_id}`} className="block font-display text-[28px] leading-[1.05]">

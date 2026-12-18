@@ -49,9 +49,9 @@ export default async function ProfilePage({
   const top4 = person.top4.map((id) => uniqueAlbums.get(id)).filter(Boolean) as Album[];
 
   const tabs = [
-    { key: "diary", label: "Diary", n: logs.length },
-    { key: "loved", label: "Loved", n: lovedAlbums.length },
-    { key: "next", label: "Up next", n: queue.length },
+    { key: "diary", label: "diary", n: logs.length },
+    { key: "loved", label: "loved", n: lovedAlbums.length },
+    { key: "next", label: "up next", n: queue.length },
   ];
 
   return (
@@ -87,13 +87,13 @@ export default async function ProfilePage({
       </header>
 
       <section className="mt-6 px-5">
-        <h2 className="text-sm font-semibold text-mute">Top four</h2>
+        <h2 className="text-sm font-semibold text-mute">top four</h2>
         <Top4 isMe={isMe} top={top4} options={[...uniqueAlbums.values()]} />
       </section>
 
       {rated.length > 2 && (
         <section className="mt-6 px-5">
-          <h2 className="text-sm font-semibold text-mute">Ratings</h2>
+          <h2 className="text-sm font-semibold text-mute">ratings</h2>
           <div className="mt-3 flex h-16 items-end gap-1">
             {buckets.map((n, i) => (
               <div

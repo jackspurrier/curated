@@ -12,13 +12,13 @@ export default async function InvitePage() {
 
   return (
     <main className="safe-top px-5 pt-4">
-      <h1 className="font-display text-[34px] leading-tight">Invite friends</h1>
+      <h1 className="font-display text-[34px] leading-tight">invite friends</h1>
       <p className="mt-1 text-mute">
-        Curated is just for your crew. Add a friend&apos;s email, then send them the link. They sign in with that email, with no password.
+        curated is just for your crew. Add a friend&apos;s email, then send them the link. They sign in with that email, with no password.
       </p>
       <InviteForm />
       <h2 className="mt-8 text-sm font-semibold text-mute">
-        On the list · {invites?.length ?? 0} invited, {members?.length ?? 0} joined
+        on the list · {invites?.length ?? 0} invited, {members?.length ?? 0} joined
       </h2>
       <ul className="mt-2 divide-y divide-line/60">
         {(invites ?? []).map((i) => (

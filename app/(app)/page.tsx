@@ -4,7 +4,7 @@ import type { Album, Comment, FeedLog, Profile } from "@/lib/types";
 import { LogCard } from "@/components/LogCard";
 import { Cover } from "@/components/Cover";
 import { Avatar } from "@/components/Avatar";
-import { Mark } from "@/components/Mark";
+import { Logo } from "@/components/Mark";
 import { timeAgo } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -105,28 +105,25 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   const seenAt = me.activity_seen_at ?? "";
 
   const tiles = [
-    { k: "Albums logged", v: String(weekRows.length) },
-    { k: "Reviews", v: String(reviewsThisWeek) },
-    { k: "Replies", v: String(replies.length) },
-    { k: "Avg rating", v: avg ? avg.toFixed(1) : "–" },
+    { k: "logged", v: String(weekRows.length) },
+    { k: "reviews", v: String(reviewsThisWeek) },
+    { k: "replies", v: String(replies.length) },
+    { k: "avg rating", v: avg ? avg.toFixed(1) : "–" },
   ];
 
   return (
     <main className="pb-4">
       <header className="safe-top sticky top-0 z-20 bg-ink/85 backdrop-blur-xl">
         <div className="flex items-center justify-between px-5 py-3">
+          <Logo size={26} />
           <div className="flex items-center gap-2">
-            <Mark size={26} />
-            <span className="font-display text-[28px] leading-none">Curated</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/listen" aria-label="Up next" className="flex h-10 w-10 items-center justify-center rounded-full bg-panel text-paper">
+            <Link href="/listen" aria-label="Up next" className="flex h-10 w-10 items-center justify-center rounded-full border border-paper/15 text-paper">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
                 <path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
               </svg>
             </Link>
-            <Link href="/invite" className="rounded-full bg-panel px-4 py-2 text-sm font-medium text-paper">
-              Invite
+            <Link href="/invite" className="rounded-full border border-paper/15 px-4 py-2 text-sm font-medium text-paper">
+              invite
             </Link>
           </div>
         </div>
@@ -135,37 +132,37 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Pulse ---- */}
       <section className="px-5 pt-2">
         <h1 className="font-display text-[34px] leading-tight">{greeting(me.display_name)}</h1>
-        <p className="text-sm text-mute">Here&apos;s what the group has been playing this week.</p>
-        <div className="mt-4 grid grid-cols-4 gap-2">
+        <p className="text-sm text-mute">what the group has been playing this week</p>
+        <div className="mt-5 grid grid-cols-4 gap-3">
           {tiles.map((t) => (
-            <div key={t.k} className="rounded-2xl bg-panel px-2.5 py-3">
-              <p className="font-display text-[28px] leading-none">{t.v}</p>
+            <div key={t.k} className="border-t border-paper pt-2">
+              <p className="font-display text-[30px] leading-none tabular-nums">{t.v}</p>
               <p className="mt-1 text-[11px] leading-tight text-mute">{t.k}</p>
             </div>
           ))}
         </div>
 
         {(topRated || onARoll) && (
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2">
             {topRated && (
               <Link href={`/album/${topRated.album.id}`} className="relative overflow-hidden rounded-2xl bg-panel p-3">
                 {topRated.album.artwork_url && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={topRated.album.artwork_url.replace(/\/\d+x\d+bb\./, "/300x300bb.")} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-150 object-cover opacity-25 blur-2xl" />
+                  <img src={topRated.album.artwork_url.replace(/\/\d+x\d+bb\./, "/300x300bb.")} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-150 object-cover opacity-15 blur-2xl" />
                 )}
-                <span className="relative block text-[11px] font-semibold text-gold">Top rated this month</span>
+                <span className="relative block text-[11px] font-medium text-mute">top rated this month</span>
                 <span className="relative mt-2 flex items-center gap-2.5">
                   <Cover album={topRated.album} className="w-11 shrink-0" rounded="rounded" thumb />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{topRated.album.title}</span>
-                    <span className="block text-sm text-gold">★ {(topRated.sum / topRated.rated).toFixed(1)}</span>
+                    <span className="block text-sm text-mute">★ {(topRated.sum / topRated.rated).toFixed(1)}</span>
                   </span>
                 </span>
               </Link>
             )}
             {onARoll && (
               <Link href={`/u/${onARoll.p.username}`} className="rounded-2xl bg-panel p-3">
-                <span className="block text-[11px] font-semibold text-coral">On a roll 🔥</span>
+                <span className="block text-[11px] font-medium text-mute">on a roll</span>
                 <span className="mt-2 flex items-center gap-2.5">
                   <Avatar name={onARoll.p.display_name} hue={onARoll.p.hue} size={44} />
                   <span className="min-w-0">
@@ -185,8 +182,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {hot.length > 0 && (
         <section className="mt-7">
           <div className="flex items-baseline justify-between px-5">
-            <h2 className="font-display text-[24px]">Catch up</h2>
-            <span className="text-xs text-mute">Busiest threads this week</span>
+            <h2 className="font-display text-[22px]">catch up</h2>
+            <span className="text-xs text-mute">busiest threads this week</span>
           </div>
           <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
             {hot.map(({ log, t }) => {
@@ -195,7 +192,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
                 <Link key={log.id} href={`/review/${log.id}`} className="relative w-[268px] shrink-0 snap-start overflow-hidden rounded-3xl bg-panel p-4">
                   {log.albums.artwork_url && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={log.albums.artwork_url.replace(/\/\d+x\d+bb\./, "/300x300bb.")} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-150 object-cover opacity-20 blur-2xl" />
+                    <img src={log.albums.artwork_url.replace(/\/\d+x\d+bb\./, "/300x300bb.")} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-150 object-cover opacity-15 blur-2xl" />
                   )}
                   <span className="relative flex items-center gap-3">
                     <Cover album={log.albums} className="w-12 shrink-0" rounded="rounded" thumb />
@@ -230,7 +227,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Popular ---- */}
       {popular.length > 1 && (
         <section className="mt-7">
-          <h2 className="px-5 font-display text-[24px]">On repeat</h2>
+          <h2 className="px-5 font-display text-[22px]">on repeat</h2>
           <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
             {popular.map((p) => (
               <Link key={p.album.id} href={`/album/${p.album.id}`} className="w-[116px] shrink-0 snap-start">
@@ -255,11 +252,11 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {/* ---- Feed ---- */}
       <section className="mt-7">
         <div className="flex items-center justify-between px-5">
-          <h2 className="font-display text-[24px]">Latest</h2>
+          <h2 className="font-display text-[22px]">latest</h2>
           <div className="flex gap-1.5">
             {[
-              ["", "All"],
-              ["reviews", "Reviews"],
+              ["", "all"],
+              ["reviews", "reviews"],
             ].map(([k, label]) => (
               <Link
                 key={k}
@@ -277,7 +274,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
           {logs.length === 0 ? (
             <div className="mx-4 rounded-3xl bg-panel p-6">
               <p className="font-display text-3xl leading-tight">
-                {onlyReviews ? "No reviews yet." : "Quiet in here."} <em className="text-gold">Start something.</em>
+                {onlyReviews ? "No reviews yet." : "Quiet in here."} <em>Start something.</em>
               </p>
               <p className="mt-2 text-mute">Log an album and write a line or two. That gives friends something to react to.</p>
               <div className="mt-5 flex gap-2">

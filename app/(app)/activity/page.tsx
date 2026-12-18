@@ -32,7 +32,7 @@ export default async function ActivityPage() {
   return (
     <main>
       <header className="safe-top px-5 pt-4">
-        <h1 className="font-display text-[34px] leading-tight">Activity</h1>
+        <h1 className="font-display text-[34px] leading-tight">activity</h1>
         <p className="text-sm text-mute">Likes and replies on your reviews, and replies in conversations you&apos;ve joined.</p>
       </header>
 
@@ -45,8 +45,8 @@ export default async function ActivityPage() {
         </div>
       ) : (
         <>
-          {fresh.length > 0 && <Group title="New" items={fresh} highlight />}
-          {older.length > 0 && <Group title={fresh.length ? "Earlier" : "Recent"} items={older} />}
+          {fresh.length > 0 && <Group title="new" items={fresh} highlight />}
+          {older.length > 0 && <Group title={fresh.length ? "earlier" : "recent"} items={older} />}
         </>
       )}
     </main>
@@ -60,7 +60,7 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
       <ul className="mt-1">
         {items.map((i, n) => (
           <li key={`${i.kind}-${i.log_id}-${i.at}-${n}`}>
-            <Link href={`/review/${i.log_id}`} className={`flex gap-3 px-5 py-3 transition active:bg-panel ${highlight ? "bg-gold/[.06]" : ""}`}>
+            <Link href={`/review/${i.log_id}`} className={`flex gap-3 px-5 py-3 transition active:bg-panel ${highlight ? "bg-panel" : ""}`}>
               <span className="relative shrink-0">
                 <Avatar name={i.actor_name} hue={i.actor_hue} size={40} />
                 <span

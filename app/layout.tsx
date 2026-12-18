@@ -2,16 +2,16 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Curated",
+  title: "curated",
   description: "Rate, review and share the albums you love — with your friends.",
-  appleWebApp: { capable: true, title: "Curated", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "curated", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0e0d12",
+  themeColor: "#f6f4f0",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
