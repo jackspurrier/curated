@@ -54,7 +54,7 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
   return (
     <main>
       <header className="safe-top px-5 pt-4">
-        <h1 className="font-display text-[34px] leading-tight">saved</h1>
+        <h1 className="font-display text-[34px] leading-tight">crate</h1>
         <nav className="mt-3 grid grid-cols-3 gap-2" aria-label="Crates">
           {CRATES.map((c) => (
             <Link

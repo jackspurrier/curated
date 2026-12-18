@@ -62,7 +62,7 @@ export default async function ProfilePage({
   const tabs = [
     { key: "diary", label: "diary", n: logs.length },
     { key: "loved", label: "loved", n: lovedAlbums.length },
-    { key: "next", label: "saved", n: queue.length },
+    { key: "next", label: "queued", n: queue.length },
   ];
 
   return (
