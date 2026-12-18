@@ -7,6 +7,8 @@ import type { Album, Artist } from "@/lib/types";
 import { Cover } from "@/components/Cover";
 import { LogSheet } from "@/components/LogSheet";
 import { ArtistImage } from "@/components/ArtistImage";
+import { Avatar } from "@/components/Avatar";
+import { useFriends, type Friend } from "@/components/Mentions";
 
 const RECENT_KEY = "curated:recent-searches";
 type Filter = "all" | "LP" | "EP";
@@ -32,6 +34,11 @@ export function SearchClient() {
   const [recent, setRecent] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const friends = useFriends();
+  const term = q.trim().toLowerCase().replace(/^@/, "");
+  const people = term
+    ? friends.filter((f) => f.username.includes(term) || f.display_name.toLowerCase().split(/\s+/).some((w) => w.startsWith(term)) || f.display_name.toLowerCase().startsWith(term))
+    : [];
 
   useEffect(() => {
     setRecent(readRecent());
@@ -107,7 +114,7 @@ export function SearchClient() {
             type="search"
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="Album, artist, or both"
+            placeholder="Album, artist or friend"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-14 w-full rounded-2xl border border-line bg-panel pl-12 pr-12 text-paper placeholder:text-mute/70 focus:border-gold focus:outline-none"
@@ -159,16 +166,37 @@ export function SearchClient() {
               </div>
             </>
           )}
+          {!logMode && friends.length > 0 && (
+            <section className="mt-6">
+              <h2 className="text-sm text-mute">people on curated</h2>
+              <ul className="-mx-5 mt-1">
+                {friends.map((f) => (
+                  <PersonRow key={f.id} f={f} />
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="mt-8 rounded-2xl bg-panel p-4 text-sm text-mute">
             <p className="font-medium text-paper">tip</p>
             <p className="mt-1">
               Type the album <em>and</em> the artist to jump straight to it, like &ldquo;blue joni&rdquo; or &ldquo;in rainbows radiohead&rdquo;. Singles, karaoke and
-              tribute albums are left out.
+              tribute albums are left out. Friends show up by name or @username.
             </p>
           </div>
         </div>
       ) : (
         <div className="pb-6">
+          {people.length > 0 && filter === "all" && (
+            <section className="pt-1">
+              <h2 className="px-5 text-sm text-mute">people</h2>
+              <ul className="mt-1">
+                {people.slice(0, 5).map((f) => (
+                  <PersonRow key={f.id} f={f} />
+                ))}
+              </ul>
+            </section>
+          )}
+
           {artists.length > 0 && filter === "all" && (
             <section className="pt-1">
               <h2 className="px-5 text-sm font-semibold text-mute">artists</h2>
@@ -245,7 +273,7 @@ export function SearchClient() {
             </section>
           )}
 
-          {!loading && albums.length === 0 && artists.length === 0 && (
+          {!loading && albums.length === 0 && artists.length === 0 && people.length === 0 && (
             <p className="px-5 pt-6 text-center text-mute">Nothing found. Check the spelling, or try just the artist&apos;s name.</p>
           )}
         </div>
@@ -269,5 +297,22 @@ export function SearchClient() {
         </div>
       )}
     </main>
+  );
+}
+
+function PersonRow({ f }: { f: Friend }) {
+  return (
+    <li>
+      <Link href={`/u/${f.username}`} className="flex items-center gap-3 px-5 py-2.5 transition active:bg-panel">
+        <Avatar name={f.display_name} hue={f.hue} size={40} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{f.display_name}</span>
+          <span className="block truncate text-sm text-mute">@{f.username}</span>
+        </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" className="text-mute" aria-hidden>
+          <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Link>
+    </li>
   );
 }
