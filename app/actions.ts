@@ -401,6 +401,7 @@ export async function deleteAccount(confirm: string) {
 export async function proposeInvite(name: string, email: string, note: string) {
   const { supabase } = await requireUser();
   if (!name.trim()) return { error: "Add their name so others know who it is." };
+  if (!note.trim()) return { error: "Add a reason so curators know why to back them." };
   const { data, error } = await supabase.rpc("propose_invite", { p_name: name.slice(0, 80), p_email: email, p_note: note.slice(0, 300) });
   if (error) return { error: error.message };
   const messages: Record<string, string> = {

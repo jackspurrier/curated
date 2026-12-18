@@ -68,7 +68,12 @@ export default async function InvitePage() {
                   <p className="text-sm text-mute">
                     proposed by {p.proposed_by === me.id ? "you" : p.profiles.display_name} · {timeAgo(p.created_at)}
                   </p>
-                  {p.note && <p className="mt-1 text-[15px] text-paper/85">&ldquo;{p.note}&rdquo;</p>}
+                  {p.note && (
+                    <p className="mt-1 text-[15px] text-paper/85">
+                      <span className="text-mute">reason · </span>
+                      {p.note}
+                    </p>
+                  )}
                 </div>
                 <VoteButton id={p.id} count={p.invite_votes.length} voted={voted} />
               </li>

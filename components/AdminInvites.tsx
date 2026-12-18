@@ -50,7 +50,12 @@ export function AdminInvites({ items }: { items: PendingInvite[] }) {
                 <p className="text-sm text-mute">
                   proposed by {p.proposer} · {timeAgo(p.created_at)}
                 </p>
-                {p.note && <p className="mt-1 text-[15px] text-paper/85">&ldquo;{p.note}&rdquo;</p>}
+                {p.note && (
+                  <p className="mt-1 text-[15px] text-paper/85">
+                    <span className="text-mute">reason · </span>
+                    {p.note}
+                  </p>
+                )}
                 <p className="mt-1 text-sm">
                   <span className="tabular-nums">▲ {p.votes.length}</span>
                   {p.votes.length > 0 && <span className="text-mute"> · {p.votes.join(", ")}</span>}

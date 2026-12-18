@@ -49,9 +49,18 @@ export function ProposeForm() {
         className={field}
       />
       <label htmlFor="pnote" className="sr-only">
-        Why they belong
+        Reason
       </label>
-      <input id="pnote" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why they belong (optional)" maxLength={300} className={field} />
+      <textarea
+        id="pnote"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="Reason: why they'd make a good curator"
+        maxLength={300}
+        rows={2}
+        required
+        className="mt-1 w-full resize-none border-0 border-b border-line bg-transparent px-0 py-3 text-[16px] placeholder:text-mute/70 focus:border-paper focus:outline-none"
+      />
       <button disabled={pending} className="mt-4 h-12 w-full rounded-full bg-paper font-medium text-ink disabled:opacity-50">
         {pending ? "Proposing…" : "Propose"}
       </button>
