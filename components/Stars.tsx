@@ -32,6 +32,17 @@ export function Stars({ value, size = 14 }: { value: number | null; size?: numbe
   );
 }
 
+/** Stars with the two-decimal score beside them. */
+export function Score({ log, size = 14 }: { log: { rating: number | string | null; score?: number | string | null }; size?: number }) {
+  if (!log.rating) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Stars value={Number(log.rating)} size={size} />
+      <span className="text-sm tabular-nums text-mute">{Number(log.score ?? log.rating).toFixed(2)}</span>
+    </span>
+  );
+}
+
 const LABELS: Record<number, string> = {
   0.5: "Not for me",
   1: "Poor",

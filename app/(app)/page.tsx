@@ -7,6 +7,10 @@ import { Avatar } from "@/components/Avatar";
 import { SleeveMark } from "@/components/Mark";
 import { OG } from "@/components/OG";
 import { RecordRows } from "@/components/RecordRows";
+import { PicksRow } from "@/components/PicksRow";
+import { currentRounds } from "@/lib/rounds";
+import { artistKey, fetchAndSaveSimilar } from "@/lib/similar";
+import { nice, today } from "@/lib/week";
 import { picksFor, tallies } from "@/lib/picks";
 import { fetchAndSaveNotes } from "@/lib/notes";
 import { after } from "next/server";
@@ -26,6 +30,8 @@ type GroupRow = {
   user_id: string;
   album_id: string;
   rating: number | null;
+  score: number | null;
+  review: string;
   created_at: string;
   albums: Album;
   profiles: Person;
@@ -65,16 +71,23 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   if (onlyReviews) feedQuery = feedQuery.neq("review", "");
   if (curatedOnly) feedQuery = feedQuery.in("user_id", [...curatedIds, me.id]);
 
-  const [{ data: feedData }, { data: groupData }, { data: weekReplies }, { data: notesData }] = await Promise.all([
+  const [{ data: feedData }, { data: groupData }, { data: weekReplies }, { data: notesData }, rounds, { data: crateData }, { data: nights }, { data: passedData }, { data: backedData }, { data: simData }, { data: nextGigs }] = await Promise.all([
     feedQuery,
     supabase
       .from("logs")
-      .select(`user_id, album_id, rating, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), ${PERSON}`)
+      .select(`user_id, album_id, rating, score, review, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), ${PERSON}`)
       .gte("created_at", season)
       .order("created_at", { ascending: false })
       .limit(600),
     supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${REPLIER}`).gte("created_at", week).order("created_at", { ascending: false }).limit(400),
     supabase.from("album_notes").select("album_id, producers").limit(2000),
+    currentRounds(supabase),
+    supabase.from("listen_list").select("album_id, kind, albums(id, title, artist, artwork_url, kind, year, genre)").eq("user_id", me.id),
+    supabase.from("gig_people").select("rating, gigs(artist)").eq("user_id", me.id).eq("status", "went"),
+    supabase.from("pick_skips").select("album_id").eq("user_id", me.id),
+    supabase.from("clash_votes").select("clash_id, pick, clashes(album_a, album_b)").eq("user_id", me.id),
+    supabase.from("similar_artists").select("artist_key, artist, albums, fetched_at").limit(1000),
+    supabase.from("gigs").select("id, artist, city, on_date, gig_people(user_id)").gte("on_date", today()).order("on_date").limit(20),
   ]);
   const logs = (feedData ?? []) as FeedLog[];
   // In "curated", every section shows only you and the curators you've picked.
@@ -122,6 +135,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     rating: r.rating == null ? null : Number(r.rating),
     created_at: r.created_at,
     name: r.profiles.display_name,
+    score: r.score == null ? null : Number(r.score),
+    review: r.review,
     album: r.albums,
     buzz: r.log_likes.filter((l) => l.user_id !== r.user_id).length + (r.log_comments[0]?.count ?? 0),
   });
@@ -147,25 +162,55 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       label: "wheel ups",
       hint: "the crowd wants it again: rated by a few of you, or getting a reaction",
       empty: "Nothing's earned one yet. It takes two curators rating a record, or a review that gets people going.",
-      items: t.wheelUps.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(1)} · ${names(a.people)}` })),
+      items: t.wheelUps.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(2)} · ${names(a.people)}` })),
     },
     {
       key: "topshelf",
       label: "top shelf",
       hint: "everything averaging 4.5 or more",
       empty: "Nothing at 4.5 or above yet.",
-      items: t.topShelf.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(1)} · ${names(a.people)}` })),
+      items: t.topShelf.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(2)} · ${names(a.people)}` })),
     },
   ];
   const producers = new Map((notesData ?? []).map((n) => [n.album_id as string, (n.producers ?? []) as string[]]));
-  const picks = picksFor(me.id, groupAll.map(toRow), curatedIds, producers, heard, new Date(now).toISOString().slice(0, 10));
+  const crate = (crateData ?? []) as unknown as { album_id: string; kind: string; albums: Album }[];
+  const votes = (backedData ?? []) as unknown as { clash_id: string; pick: "a" | "b"; clashes: { album_a: string; album_b: string } }[];
+  const similar = new Map(((simData ?? []) as { artist_key: string; artist: string; albums: Album[]; fetched_at: string }[]).map((x) => [x.artist_key, x]));
+  // Your best-loved artists, best first: the starting points for looking beyond the crew.
+  const loves = [
+    ...new Set(
+      groupAll
+        .filter((r) => r.user_id === me.id && Number(r.rating) >= 4)
+        .sort((a, b) => Number(b.score) - Number(a.score))
+        .map((r) => r.albums.artist)
+    ),
+  ].slice(0, 8);
+  const picks = picksFor(me.id, groupAll.map(toRow), {
+    selectors: curatedIds,
+    producers,
+    skip: new Set([...heard, ...crate.map((c) => c.album_id)]),
+    passed: new Set((passedData ?? []).map((r) => r.album_id as string)),
+    owned: crate.filter((c) => c.kind === "own").map((c) => c.albums),
+    wantLive: crate.filter((c) => c.kind === "live").map((c) => c.albums),
+    gigs: ((nights ?? []) as unknown as { rating: number | null; gigs: { artist: string } }[]).map((g) => ({ artist: g.gigs.artist, rating: g.rating == null ? null : Number(g.rating) })),
+    backed: new Set(votes.map((v) => (v.pick === "a" ? v.clashes.album_a : v.clashes.album_b))),
+    similar: loves.map((a) => similar.get(artistKey(a))).filter((x) => x !== undefined),
+    today: today(),
+  });
+
 
   // Look up liner notes for a few rated records that don't have them yet, once the page has gone.
   const missing = [...new Map(groupAll.map((r) => [r.album_id, r.albums])).values()].filter((a) => !producers.has(a.id)).slice(0, 4);
-  if (missing.length)
+  // And who else fans of your favourites play, a couple of artists at a time (looked up again after two months).
+  const stale = new Date(now - 60 * 864e5).toISOString();
+  const unknown = loves.filter((a) => artistKey(a) && (similar.get(artistKey(a))?.fetched_at ?? "") < stale).slice(0, 2);
+  if (missing.length || unknown.length)
     after(async () => {
       for (const a of missing) await fetchAndSaveNotes(supabase, a).catch(() => {});
+      for (const a of unknown) await fetchAndSaveSimilar(supabase, a).catch(() => {});
     });
+  const gigsSoon = ((nextGigs ?? []) as unknown as { id: string; artist: string; city: string; on_date: string; gig_people: { user_id: string }[] }[]).filter((g) => g.gig_people.length);
+  const votedCrew = !!rounds.clash && votes.some((v) => v.clash_id === rounds.clash!.id);
 
   // ---- Residents: who's been most active this week.
   const activity = new Map<string, { p: Person; n: number }>();
@@ -232,6 +277,48 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
         </section>
       )}
 
+      {/* ---- What's on ---- */}
+      <section className="mt-6" aria-label="What's on">
+        <div className="no-scrollbar flex snap-x scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1">
+          {rounds.weekly && (
+            <Link href="/week" className="flex w-[232px] shrink-0 snap-start gap-3 rounded-3xl bg-panel p-3">
+              <Cover album={rounds.weekly.albums} className="w-[72px] shrink-0 self-start" thumb />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] text-mute">record of the week</span>
+                <span className="line-clamp-2 block font-medium leading-tight">{rounds.weekly.albums.title}</span>
+                <span className="block truncate text-sm text-mute">{rounds.weekly.profiles ? `off ${rounds.weekly.profiles.display_name.split(" ")[0]}'s shelf` : rounds.weekly.albums.artist}</span>
+              </span>
+            </Link>
+          )}
+          {rounds.clash && (
+            <Link href={`/clash/${rounds.clash.id}`} className="flex w-[262px] shrink-0 snap-start gap-3 rounded-3xl bg-panel p-3">
+              <span className="relative h-[72px] w-[104px] shrink-0">
+                <Cover album={rounds.clash.a} className="!absolute left-0 top-0 w-[60px] shadow-md" thumb />
+                <Cover album={rounds.clash.b} className="!absolute bottom-0 right-0 w-[60px] shadow-md" thumb />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] text-mute">clash</span>
+                <span className="line-clamp-2 block text-[15px] font-medium leading-tight">
+                  {rounds.clash.a.title} v {rounds.clash.b.title}
+                </span>
+                <span className="block text-sm text-mute">{votedCrew ? "see the score" : "pick a side"}</span>
+              </span>
+            </Link>
+          )}
+          <Link href="/quiz" className="w-[160px] shrink-0 snap-start rounded-3xl bg-panel p-3.5">
+            <span className="block text-[13px] text-mute">quiz</span>
+            <span className="block font-medium leading-tight">How well do you know the crew&apos;s records?</span>
+          </Link>
+          <Link href="/gigs" className="w-[180px] shrink-0 snap-start rounded-3xl bg-panel p-3.5">
+            <span className="block text-[13px] text-mute">gigs</span>
+            <span className="line-clamp-2 block font-medium leading-tight">{gigsSoon[0] ? gigsSoon[0].artist : "Been to anything good?"}</span>
+            <span className="block truncate text-sm text-mute">
+              {gigsSoon[0] ? `${nice(gigsSoon[0].on_date, { day: "numeric", month: "short" })} · ${gigsSoon[0].gig_people.length} in` : "add a night out"}
+            </span>
+          </Link>
+        </div>
+      </section>
+
       {/* ---- Hot threads ---- */}
       {hot.length > 0 && (
         <section className="mt-7">
@@ -278,25 +365,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
         </section>
       )}
 
-      {/* ---- Picks for you ---- */}
-      {picks.length > 0 && (
-        <section className="mt-8">
-          <h2 className="px-5 font-display text-[22px]">putting you on</h2>
-          <div className="no-scrollbar mt-3 flex snap-x scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1">
-            {picks.map((p, i) => (
-              <Link key={p.album.id} href={`/album/${p.album.id}`} className="flex w-[272px] shrink-0 snap-start gap-3 rounded-3xl bg-panel p-3 transition active:scale-[.98]">
-                <Cover album={p.album} className="w-[84px] shrink-0" thumb />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  {i === 0 && <span className="text-[11px] text-mute">today&apos;s pick</span>}
-                  <span className="line-clamp-1 text-[15px] font-semibold leading-tight">{p.album.title}</span>
-                  <span className="truncate text-sm text-mute">{p.album.artist}</span>
-                  <span className="mt-auto line-clamp-2 pt-1 text-[13px] leading-snug text-paper/80">{p.reason}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <PicksRow picks={picks.map(({ album, reason }) => ({ album, reason }))} />
 
       <RecordRows rows={rowsOfRecords} />
 

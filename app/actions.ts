@@ -503,6 +503,7 @@ export async function loadNotes(albumId: string): Promise<Notes | null> {
 export type ShelfVoice = {
   id: string;
   rating: number | null;
+  score: number | null;
   review: string;
   top_tracks: string[];
   profiles: { username: string; display_name: string; hue: number; og?: boolean };
@@ -513,7 +514,7 @@ export async function shelfVoices(albumId: string, exceptUserId: string): Promis
   const { supabase } = await requireUser();
   const { data } = await supabase
     .from("logs")
-    .select("id, rating, review, top_tracks, profiles!logs_user_id_fkey(username, display_name, hue, og)")
+    .select("id, rating, score, review, top_tracks, profiles!logs_user_id_fkey(username, display_name, hue, og)")
     .eq("album_id", albumId)
     .neq("user_id", exceptUserId)
     .order("created_at", { ascending: false })

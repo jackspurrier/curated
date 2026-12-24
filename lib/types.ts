@@ -33,6 +33,8 @@ export type Log = {
   user_id: string;
   album_id: string;
   rating: number | null;
+  /** The stars, fine-tuned to two decimals by "which is better?" picks. */
+  score?: number | null;
   loved: boolean;
   review: string;
   listened_on: string;

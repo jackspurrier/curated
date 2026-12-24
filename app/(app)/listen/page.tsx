@@ -80,6 +80,11 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
           ))}
         </nav>
         <p className="mt-4 text-sm text-mute">{info.blurb}</p>
+        {crate === "live" && (
+          <Link href="/gigs" className="mt-3 flex h-12 items-center justify-between rounded-2xl bg-panel px-4 text-[15px]">
+            gigs: who's going out <span aria-hidden>→</span>
+          </Link>
+        )}
       </header>
 
       {suggestions.length > 0 && (

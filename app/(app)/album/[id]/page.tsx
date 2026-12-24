@@ -12,6 +12,7 @@ import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
 import { FlagDuplicate } from "@/components/FlagDuplicate";
 import { LinerNotes } from "@/components/LinerNotes";
+import { OnVinyl } from "@/components/OnVinyl";
 import { savedNotes } from "@/lib/notes";
 
 export const dynamic = "force-dynamic";
@@ -46,8 +47,9 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
       producer: r.producers.find((p) => notes.producers.includes(p))!,
     }));
   }
-  const savedAll = (queue ?? []) as unknown as { user_id: string; kind: "listen" | "vinyl" | "live"; profiles: { display_name: string; hue: number; username: string } }[];
+  const savedAll = (queue ?? []) as unknown as { user_id: string; kind: "listen" | "vinyl" | "live" | "own"; profiles: { display_name: string; hue: number; username: string } }[];
   const queued = savedAll.filter((q) => q.kind === "listen");
+  const owners = savedAll.filter((q) => q.kind === "own");
   const wantVinyl = savedAll.filter((q) => q.kind === "vinyl" && q.user_id !== profile.id).length;
   const wantLive = savedAll.filter((q) => q.kind === "live" && q.user_id !== profile.id).length;
 
@@ -55,7 +57,9 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
   const latest = new Map<string, number>();
   for (const l of logs) if (l.rating != null && !latest.has(l.user_id)) latest.set(l.user_id, Number(l.rating));
   const ratings = [...latest.values()];
-  const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
+  const fine = new Map<string, number>();
+  for (const l of logs) if (l.rating != null && !fine.has(l.user_id)) fine.set(l.user_id, Number(l.score ?? l.rating));
+  const avg = ratings.length ? [...fine.values()].reduce((a, b) => a + b, 0) / ratings.length : null;
   const buckets = Array.from({ length: 10 }, (_, i) => ratings.filter((r) => r === (i + 1) / 2).length);
   const peak = Math.max(1, ...buckets);
   const loves = new Set(logs.filter((l) => l.loved).map((l) => l.user_id)).size;
@@ -104,7 +108,7 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
             <p className="text-sm font-semibold text-mute">Curators&apos; rating</p>
             {avg ? (
               <p className="mt-1 flex items-baseline gap-2">
-                <span className="font-display text-5xl leading-none text-gold">{avg.toFixed(1)}</span>
+                <span className="font-display text-5xl leading-none text-gold">{avg.toFixed(2)}</span>
                 <span className="text-sm text-mute">
                   from {ratings.length} {ratings.length === 1 ? "curator" : "curators"}
                 </span>
@@ -148,6 +152,8 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
       )}
 
       <LinerNotes key={album.id} albumId={album.id} initial={notes} related={related} />
+
+      <OnVinyl album={album} owners={owners.map((o) => ({ ...o.profiles, me: o.user_id === profile.id }))} />
 
       <section className="mt-6">
         <h2 className="mb-3 px-5 text-sm font-semibold text-mute">{logs.length ? "What curators said" : "No one's rated this yet"}</h2>

@@ -3,7 +3,7 @@ import { Logo } from "@/components/Mark";
 
 export const metadata = { title: "Privacy · curated" };
 
-const UPDATED = "24 December 2026 (liner notes and records you own added)";
+const UPDATED = "24 December 2026 (better/worse picks, clashes, gigs and the quiz added)";
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
 const SECTIONS: { h: string; body: React.ReactNode }[] = [
@@ -23,6 +23,10 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
         <li>Your email address, to sign you in and to check you were invited.</li>
         <li>Your profile: name, username, bio and your high fidelity five.</li>
         <li>What you post: ratings, reviews, replies, reactions, tags, suggestions, your crates (queued, vinyl, live), the records you say you own and who your selectors are.</li>
+        <li>
+          Your better/worse picks and the recommendations you wave away. Only you can see these; the scores they produce are shown on your ratings.
+        </li>
+        <li>Clash votes, record of the week posts, quiz scores, and gigs: whether you&apos;re going or went, who with, and what you thought.</li>
         <li>Records you add, including any cover photo you upload.</li>
         <li>
           Where and when you rated something: the date, the season, and your city, worked out roughly from your internet connection (never GPS). The city is shown on
@@ -52,6 +56,10 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
         <li>
           Album search goes from your phone to Apple&apos;s iTunes catalogue and to MusicBrainz, and album pages look up Spotify links through Odesli. Only search
           terms and album details are sent, never your account details.
+        </li>
+        <li>
+          Recommendations are worked out inside curated with fixed rules, including counting music words in your reviews. No AI reads them. To find similar artists
+          our server sends artist names, never yours, to Wikidata and ListenBrainz, and to Ticketmaster for tour dates.
         </li>
         <li>Links you paste (SoundCloud, Bandcamp, YouTube, Discogs) are fetched to fill in album details.</li>
         <li>Liner notes come from Wikipedia. We send the album title and artist from our server, nothing about you, and keep the short result.</li>

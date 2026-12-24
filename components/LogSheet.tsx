@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Album, Log } from "@/lib/types";
 import { saveLog, deleteLog, albumTracks } from "@/app/actions";
+import { versus, type Versus } from "@/app/play";
+import { ThisOrThat } from "./ThisOrThat";
 import { Cover } from "./Cover";
 import { StarInput } from "./Stars";
 import { MentionField } from "./Mentions";
@@ -59,6 +61,7 @@ export function LogSheet({
       live = false;
     };
   }, [existing]);
+  const [ask, setAsk] = useState<Versus>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -90,6 +93,9 @@ export function LogSheet({
         topTracks: tracks,
       });
       if (res?.error) return setError(res.error);
+      // Same stars as something else? Ask which is better, to set the decimals.
+      const same = rating ? await versus(album.id).catch(() => null) : null;
+      if (same) return setAsk(same);
       router.refresh();
       onSaved?.();
       onClose();
@@ -114,6 +120,17 @@ export function LogSheet({
       <div className="safe-bottom relative max-h-[92dvh] w-full max-w-xl animate-rise overflow-y-auto rounded-t-[28px] bg-panel px-5 pt-3">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
 
+        {ask ? (
+          <ThisOrThat
+            target={album.id}
+            first={ask}
+            onDone={() => {
+              onSaved?.();
+              onClose();
+            }}
+          />
+        ) : (
+        <>
         <div className="flex items-center gap-4">
           <Cover album={album} className="w-20 shadow-xl" />
           <div className="min-w-0 flex-1">
@@ -265,6 +282,8 @@ export function LogSheet({
           <button onClick={remove} disabled={pending} className="mt-2 h-12 w-full text-sm text-coral">
             Delete this entry
           </button>
+        )}
+        </>
         )}
         <div className="h-3" />
       </div>

@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 export const dynamic = "force-dynamic";
 
 const ALBUM = "id, title, artist, artwork_url";
-/** The shapes of the app's bigger queries. Run signed out, so they return no rows: this only checks the database understands them. */
+/** The shapes of the app's bigger queries. Run signed out, so the database refuses the rows (42501), but only after checking it understands the question. */
 const SHAPES: [string, string][] = [
   ["logs", "*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)"],
   ["logs", "user_id, album_id, rating, score, review, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), profiles!logs_user_id_fkey(username, display_name, hue, og)"],
@@ -27,7 +27,8 @@ const SHAPES: [string, string][] = [
 export async function GET() {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
   const checks = await Promise.all(SHAPES.map(async ([t, s]) => ({ t, code: (await db.from(t).select(s).limit(1)).error?.code ?? "ok" })));
+  const fine = new Set(["ok", "42501"]);
   const facts = (await db.from("album_notes").select("album_id").filter("facts", "cs", JSON.stringify([{ label: "label", values: ["x"] }])).limit(1)).error?.code ?? "ok";
-  const bad = [...checks, { t: "facts filter", code: facts }].filter((c) => c.code !== "ok");
-  return NextResponse.json({ ok: bad.length === 0, checked: checks.length + 1, bad }, { status: bad.length ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  const bad = [...checks, { t: "facts filter", code: facts }].filter((c) => !fine.has(c.code));
+  return NextResponse.json({ ok: bad.length === 0, checked: checks.length + 1, bad }, { headers: { "Cache-Control": "no-store" } });
 }

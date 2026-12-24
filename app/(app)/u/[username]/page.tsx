@@ -7,6 +7,8 @@ import { Cover } from "@/components/Cover";
 import { LogCard } from "@/components/LogCard";
 import { Top4 } from "./Top4";
 import { Shelf, type ShelfItem } from "@/components/Shelf";
+import { ShelfGame } from "@/components/ShelfGame";
+import { Stubs, type Stub } from "@/components/Stubs";
 import { OG } from "@/components/OG";
 import { CurateButton } from "@/components/CurateButton";
 import { ShareButton } from "@/components/ShareButton";
@@ -31,7 +33,7 @@ export default async function ProfilePage({
   const person = p as Profile;
   const isMe = person.id === me.id;
 
-  const [{ data: logsData }, { data: queueData }, { data: curatedByData }, { count: curatingCount }, { count: memberCount }, { data: ownData }] = await Promise.all([
+  const [{ data: logsData }, { data: queueData }, { data: curatedByData }, { count: curatingCount }, { count: memberCount }, { data: ownData }, { data: gigData }] = await Promise.all([
     supabase
       .from("logs")
       .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
@@ -47,7 +49,9 @@ export default async function ProfilePage({
     supabase.from("curations").select("person", { count: "exact", head: true }).eq("curator", person.id),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase.from("listen_list").select("album_id, albums(*)").eq("user_id", person.id).eq("kind", "own").order("added_at", { ascending: false }),
+    supabase.from("gig_people").select("status, rating, review, best_song, gigs(id, artist, venue, city, on_date)").eq("user_id", person.id).in("status", ["went", "going"]).limit(200),
   ]);
+  const stubs = ((gigData ?? []) as unknown as Stub[]).sort((a, b) => b.gigs.on_date.localeCompare(a.gigs.on_date));
   const curatedBy = (curatedByData ?? []) as unknown as { curator: string; profiles: { username: string; display_name: string; hue: number } }[];
   const iCurate = curatedBy.some((c) => c.curator === me.id);
   // Blocks: whether I've blocked this person, and (on my own profile) everyone I've blocked.
@@ -92,7 +96,7 @@ export default async function ProfilePage({
   const queue = ((queueData ?? []) as unknown as { albums: Album }[]).map((q) => q.albums);
 
   const rated = logs.filter((l) => l.rating != null).map((l) => Number(l.rating));
-  const avg = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
+  const avg = rated.length ? logs.filter((l) => l.rating != null).reduce((a, l) => a + Number(l.score ?? l.rating), 0) / rated.length : null;
   const uniqueAlbums = new Map<string, Album>();
   for (const l of logs) if (!uniqueAlbums.has(l.album_id)) uniqueAlbums.set(l.album_id, l.albums);
   const lovedAlbums = [...new Map(logs.filter((l) => l.loved).map((l) => [l.album_id, l.albums])).values()];
@@ -165,6 +169,14 @@ export default async function ProfilePage({
         )}
       </div>
 
+      {isMe && rated.length > 1 && (
+        <div className="mt-6 px-5">
+          <ShelfGame />
+        </div>
+      )}
+
+      <Stubs rows={stubs} isMe={isMe} />
+
       <section className="mt-8 px-5">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-[22px]">high fidelity five</h2>
@@ -178,7 +190,7 @@ export default async function ProfilePage({
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm text-mute">ratings</h2>
             <p className="text-sm text-mute">
-              {rated.length} rated · avg <span className="text-paper">{avg!.toFixed(1)}</span>
+              {rated.length} rated · avg <span className="text-paper">{avg!.toFixed(2)}</span>
             </p>
           </div>
           <div className="mt-3 flex h-28 items-end gap-[3px]" role="img" aria-label={`Ratings spread: ${buckets.map((n, i) => `${(i + 1) / 2} stars ${n}`).join(", ")}`}>

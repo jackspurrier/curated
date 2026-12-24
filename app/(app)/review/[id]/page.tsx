@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import type { Comment, FeedLog } from "@/lib/types";
 import { Cover } from "@/components/Cover";
-import { Stars } from "@/components/Stars";
+import { Score } from "@/components/Stars";
 import { Avatar } from "@/components/Avatar";
 import { BackButton } from "@/components/BackButton";
 import { ShareButton } from "@/components/ShareButton";
@@ -30,7 +30,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const rating = l.rating != null ? Number(l.rating) : null;
   const mine = l.user_id === profile.id;
   const date = new Date(l.listened_on + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
-  const shareText = `${l.profiles.display_name} on ${l.albums.title} by ${l.albums.artist}${rating ? ` (${rating}★)` : ""}${
+  const shareText = `${l.profiles.display_name} on ${l.albums.title} by ${l.albums.artist}${rating ? ` (${Number(l.score ?? rating).toFixed(2)}★)` : ""}${
     l.review ? `: "${l.review.length > 120 ? l.review.slice(0, 117) + "…" : l.review}"` : ""
   }`;
 
@@ -83,7 +83,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               )}
               <p className="text-sm text-mute">{[l.albums.kind, l.albums.year].filter(Boolean).join(" · ")}</p>
               <div className="mt-2 flex items-center gap-2">
-                <Stars value={rating} size={20} />
+                <Score log={l} size={20} />
                 {l.loved && <span className="text-coral">♥</span>}
               </div>
             </div>

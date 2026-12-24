@@ -2,9 +2,10 @@
 
 import { Portal } from "@/components/Portal";
 import { useState } from "react";
+import Link from "next/link";
 import type { Album, Log } from "@/lib/types";
 import { LogSheet } from "@/components/LogSheet";
-import { Stars } from "@/components/Stars";
+import { Score } from "@/components/Stars";
 import { SuggestButton } from "@/components/SuggestButton";
 import { SaveMenu } from "@/components/SaveMenu";
 import { useCrate } from "@/components/CrateProvider";
@@ -39,7 +40,7 @@ export function AlbumActions({
       {myLog && (
         <button onClick={() => setOpen("edit")} className="mx-auto mt-4 flex items-center gap-2 rounded-full bg-panel/80 px-4 py-2 text-sm backdrop-blur">
           <span className="text-mute">You</span>
-          {myLog.rating ? <Stars value={Number(myLog.rating)} /> : <span>listened</span>}
+          {myLog.rating ? <Score log={myLog} /> : <span>listened</span>}
           {myLog.loved && <span className="text-coral">♥</span>}
           <span className="text-mute">· edit</span>
         </button>
@@ -66,12 +67,17 @@ export function AlbumActions({
           </svg>
         </a>
       </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
       <SuggestButton
         album={album}
         meId={meId}
         label="put them on"
-        className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
       />
+        <Link href={`/clash/new?a=${album.id}`} className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur">
+          clash it
+        </Link>
+      </div>
       <p className="mt-2 text-center text-xs text-mute">
         {onList ? "In your crate" : "Tap the crate to queue it, want the vinyl or see them live"} ·{" "}
         <a href={playUrl} target="_blank" rel="noreferrer" className="text-paper/80 underline-offset-2 hover:underline">

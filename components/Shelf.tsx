@@ -11,7 +11,7 @@ import { Medals } from "./Medals";
 import { OG } from "./OG";
 import { Portal } from "./Portal";
 import { SaveMenu } from "./SaveMenu";
-import { Stars } from "./Stars";
+import { Score } from "./Stars";
 
 export type ShelfItem = { album: Album; log: Log | null; own: boolean };
 
@@ -62,13 +62,18 @@ export function Shelf({ items, isMe, ownerId, ownerName, birthYear }: { items: S
   const [view, setView] = useState<"shelf" | "list">("shelf");
   const [own, setOwn] = useState(false);
   const [picked, setPicked] = useState<Record<string, string>>({});
+  const [sort, setSort] = useState<"recent" | "best">("recent");
   const [openFacet, setOpenFacet] = useState<string | null>(null);
   const [pulled, setPulled] = useState<ShelfItem | null>(null);
 
   const all = useMemo(() => facets(items, birthYear), [items, birthYear]);
   const shown = useMemo(
-    () => items.filter((i) => (!own || i.own) && all.every((f) => !picked[f.key] || f.test(i, picked[f.key]))),
-    [items, own, picked, all]
+() => {
+      const kept = items.filter((i) => (!own || i.own) && all.every((f) => !picked[f.key] || f.test(i, picked[f.key])));
+      const pts = (i: ShelfItem) => Number(i.log?.score ?? i.log?.rating ?? -1);
+      return sort === "best" ? kept.sort((a, b) => pts(b) - pts(a)) : kept;
+    },
+    [items, own, picked, all, sort]
   );
   const facet = all.find((f) => f.key === openFacet);
   const filtering = own || Object.keys(picked).length > 0;
@@ -105,7 +110,7 @@ export function Shelf({ items, isMe, ownerId, ownerName, birthYear }: { items: S
                     {i.own && " · owned"}
                   </span>
                 </span>
-                {i.log?.rating != null && <Stars value={Number(i.log.rating)} size={13} />}
+                {i.log?.rating != null && <Score log={i.log} size={13} />}
               </button>
             </li>
           ))}
@@ -125,6 +130,9 @@ export function Shelf({ items, isMe, ownerId, ownerName, birthYear }: { items: S
             clear ✕
           </button>
         )}
+        <button onClick={() => setSort(sort === "best" ? "recent" : "best")} aria-pressed={sort === "best"} className={chip(sort === "best")}>
+          best first
+        </button>
         <button onClick={() => setOwn(!own)} aria-pressed={own} className={chip(own)}>
           on vinyl
         </button>
@@ -290,7 +298,7 @@ function Sleeve3D({ item }: { item: ShelfItem }) {
       <span className="truncate font-medium">
         {a.artist} · {a.title}
       </span>
-      {item.log?.rating != null && <span className="shrink-0 pt-2 tabular-nums opacity-80">{Number(item.log.rating)}</span>}
+      {item.log?.rating != null && <span className="shrink-0 pt-2 tabular-nums opacity-80">{Number(item.log.score ?? item.log.rating).toFixed(2)}</span>}
     </span>
   );
   return (
@@ -376,7 +384,7 @@ function Pulled({ item, isMe, ownerId, ownerName, onClose }: { item: ShelfItem; 
           {log ? (
             <Link href={`/review/${log.id}`} className="block">
               <span className="flex items-center gap-2">
-                <Stars value={log.rating != null ? Number(log.rating) : null} size={18} />
+                <Score log={log} size={18} />
                 {log.loved && <span className="text-coral">♥</span>}
                 <span className="text-xs text-mute">
                   {[new Date(log.listened_on + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), log.city].filter(Boolean).join(" · ")}
@@ -408,7 +416,7 @@ function Pulled({ item, isMe, ownerId, ownerName, onClose }: { item: ShelfItem; 
                           {v.profiles.display_name}
                           <OG on={v.profiles.og} />
                         </span>
-                        <Stars value={v.rating != null ? Number(v.rating) : null} size={12} />
+                        <Score log={v} size={12} />
                       </span>
                       {v.review && <span className="mt-0.5 line-clamp-4 block text-[15px] leading-snug text-paper/90">{v.review}</span>}
                     </span>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Notes } from "@/lib/wikipedia";
+import { HOLES, holeUrl } from "@/lib/hole";
 import { loadNotes } from "@/app/actions";
 
 type Related = { id: string; title: string; artist: string; artwork_url: string | null; producer: string };
@@ -51,7 +52,20 @@ export function LinerNotes({ albumId, initial, related }: { albumId: string; ini
           {notes.facts.map((f) => (
             <div key={f.label} className="flex gap-3 py-2">
               <dt className="w-[92px] shrink-0 text-mute">{f.label}</dt>
-              <dd className="min-w-0 flex-1">{f.values.join(", ")}</dd>
+              <dd className="min-w-0 flex-1">
+                {f.values.map((v, i) => (
+                  <span key={v}>
+                    {i > 0 && ", "}
+                    {HOLES[f.label] ? (
+                      <Link href={holeUrl(f.label, v)} className="underline decoration-line underline-offset-4">
+                        {v}
+                      </Link>
+                    ) : (
+                      v
+                    )}
+                  </span>
+                ))}
+              </dd>
             </div>
           ))}
         </dl>

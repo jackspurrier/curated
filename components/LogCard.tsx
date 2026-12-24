@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { Comment, FeedLog } from "@/lib/types";
 import { addComment } from "@/app/actions";
 import { Cover } from "./Cover";
-import { Stars } from "./Stars";
+import { Score } from "./Stars";
 import { Avatar } from "./Avatar";
 import { Reactions } from "./Reactions";
 import { ShareButton } from "./ShareButton";
@@ -78,7 +78,7 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
             </p>
             {rating ? (
               <div className="mt-1.5">
-                <Stars value={rating} size={15} />
+                <Score log={log} size={15} />
               </div>
             ) : null}
             {(log.season || log.city) && <p className="mt-1 text-xs text-mute">{[log.season, log.city].filter(Boolean).join(" · ")}</p>}

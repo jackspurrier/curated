@@ -26,8 +26,8 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
   // Friends' activity on this artist's records.
   const ids = albums.map((a) => a.id);
   const { data } = ids.length
-    ? await supabase.from("logs").select("album_id, user_id, rating").in("album_id", ids)
-    : { data: [] as { album_id: string; user_id: string; rating: number | null }[] };
+    ? await supabase.from("logs").select("album_id, user_id, rating, score").in("album_id", ids)
+    : { data: [] as { album_id: string; user_id: string; rating: number | null; score: number | null }[] };
   const stats = new Map<string, Stat>();
   const listeners = new Set<string>();
   for (const l of data ?? []) {
@@ -35,7 +35,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
     s.n++;
     listeners.add(l.user_id);
     if (l.rating != null) {
-      s.sum += Number(l.rating);
+      s.sum += Number(l.score ?? l.rating);
       s.rated++;
     }
     if (l.user_id === profile.id) {
