@@ -27,27 +27,43 @@ async function mbid(name: string): Promise<string | null> {
   return null;
 }
 
-/** Artists that people who play this one also play (ListenBrainz listening data, public domain). */
+type Near = { name?: string; score?: number; artist_mbid?: string };
+const ALGO = "session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30";
+async function near(id: string): Promise<Near[]> {
+  const json = await get(`https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids=${id}&algorithm=${ALGO}`);
+  return ((Array.isArray(json) ? json.flat() : []) as Near[]).filter((r) => r.name && r.artist_mbid && r.artist_mbid !== id).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+}
+
+/**
+ * Artists that people who play this one also play (ListenBrainz listening data, public domain).
+ * One big guest spot can swamp the raw list, so the link has to run both ways: each artist's own
+ * list must lead back here, and the ones where it does so most strongly come first.
+ */
 export async function similarArtists(name: string): Promise<string[]> {
   const id = await mbid(name);
   if (!id) return [];
-  const algo = "session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30";
-  const json = await get(`https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids=${id}&algorithm=${algo}`);
-  const rows = (Array.isArray(json) ? json.flat() : []) as { name?: string; score?: number; artist_mbid?: string }[];
-  return rows
-    .filter((r) => r.name && r.artist_mbid !== id && clean(r.name) !== clean(name) && !/various artists|^\[/i.test(r.name))
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
-    .map((r) => r.name!)
-    .slice(0, 8);
+  const list = (await near(id)).filter((r) => clean(r.name!) !== clean(name) && !/various artists|^\[/i.test(r.name!)).slice(0, 48);
+  const kept: { name: string; rank: number }[] = [];
+  for (let i = 0; i < list.length; i += 12)
+    await Promise.all(
+      list.slice(i, i + 12).map(async (r, j) => {
+        const back = (await near(r.artist_mbid!).catch(() => [])).findIndex((x) => x.artist_mbid === id);
+        // Weighted towards the way back: being one of *their* closest is the stronger sign.
+        if (back >= 0) kept.push({ name: r.name!, rank: (back + 1) ** 2 * (i + j + 8) });
+      })
+    );
+  return kept.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)).map((k) => k.name).slice(0, 12);
 }
 
 /** Look up similar artists and a well-known album by each, and keep the result. */
-export async function fetchAndSaveSimilar(supabase: SupabaseClient, artist: string) {
+export async function fetchAndSaveSimilar(supabase: SupabaseClient, artist: string, genre?: string | null) {
   const names = await similarArtists(artist);
   const albums: Album[] = [];
-  for (const n of names.slice(0, 5)) {
+  for (const n of names) {
+    if (albums.length >= 5) break;
     const hit = (await search(n).catch(() => null))?.albums.find((a) => clean(a.artist) === clean(n) && a.kind === "LP");
-    if (hit) albums.push(hit);
+    // Same corner of the shop only: keeps the odd leaps out.
+    if (hit && (!genre || hit.genre === genre)) albums.push(hit);
   }
   await supabase.from("similar_artists").upsert({ artist_key: artistKey(artist), artist, albums, fetched_at: new Date().toISOString() });
 }

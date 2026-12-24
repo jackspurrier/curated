@@ -20,6 +20,8 @@ import { CircleToggle } from "@/components/CircleToggle";
 import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
+// Room for the look-ups that run after the page has gone.
+export const maxDuration = 60;
 
 const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)";
 // Name the link explicitly: reactions and replies give other routes from a log to a person.
@@ -207,7 +209,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   if (missing.length || unknown.length)
     after(async () => {
       for (const a of missing) await fetchAndSaveNotes(supabase, a).catch(() => {});
-      for (const a of unknown) await fetchAndSaveSimilar(supabase, a).catch(() => {});
+      for (const a of unknown) await fetchAndSaveSimilar(supabase, a, groupAll.find((r) => r.user_id === me.id && r.albums.artist === a)?.albums.genre).catch(() => {});
     });
   const gigsSoon = ((nextGigs ?? []) as unknown as { id: string; artist: string; city: string; on_date: string; gig_people: { user_id: string }[] }[]).filter((g) => g.gig_people.length);
   const votedCrew = !!rounds.clash && votes.some((v) => v.clash_id === rounds.clash!.id);
