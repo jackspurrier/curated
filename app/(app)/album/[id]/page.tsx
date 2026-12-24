@@ -11,6 +11,8 @@ import { AlbumActions } from "./AlbumActions";
 import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
 import { FlagDuplicate } from "@/components/FlagDuplicate";
+import { LinerNotes } from "@/components/LinerNotes";
+import { savedNotes } from "@/lib/notes";
 
 export const dynamic = "force-dynamic";
 
@@ -18,21 +20,34 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const { rate } = await searchParams;
   const { supabase, profile } = await getMe();
-  const [albumRow, { data: logsData }, { data: queue }] = await Promise.all([
+  const [albumRow, { data: logsData }, { data: queue }, notes] = await Promise.all([
     ensureAlbum(id),
     supabase
       .from("logs")
-      .select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
+      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
       .eq("album_id", id)
       .order("created_at", { ascending: false }),
-    supabase.from("listen_list").select("user_id, kind, profiles!listen_list_user_id_fkey(display_name, hue, username)").eq("album_id", id),
+    supabase.from("listen_list").select("user_id, kind, profiles!listen_list_user_id_fkey(display_name, hue, username, og)").eq("album_id", id),
+    savedNotes(supabase, id),
   ]);
   const album = albumRow as Album | null;
   if (!album || !profile) notFound();
   const logs = (logsData ?? []) as FeedLog[];
+
+  // Other records on curated by the same producers.
+  let related: { id: string; title: string; artist: string; artwork_url: string | null; producer: string }[] = [];
+  if (notes?.producers.length) {
+    const { data } = await supabase.from("album_notes").select("producers, albums(id, title, artist, artwork_url)").overlaps("producers", notes.producers).neq("album_id", id).limit(4);
+    related = ((data ?? []) as unknown as { producers: string[]; albums: Album }[]).map((r) => ({
+      id: r.albums.id,
+      title: r.albums.title,
+      artist: r.albums.artist,
+      artwork_url: r.albums.artwork_url,
+      producer: r.producers.find((p) => notes.producers.includes(p))!,
+    }));
+  }
   const savedAll = (queue ?? []) as unknown as { user_id: string; kind: "listen" | "vinyl" | "live"; profiles: { display_name: string; hue: number; username: string } }[];
   const queued = savedAll.filter((q) => q.kind === "listen");
-  const mySaved = savedAll.filter((q) => q.user_id === profile.id).map((q) => q.kind);
   const wantVinyl = savedAll.filter((q) => q.kind === "vinyl" && q.user_id !== profile.id).length;
   const wantLive = savedAll.filter((q) => q.kind === "live" && q.user_id !== profile.id).length;
 
@@ -46,7 +61,6 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
   const loves = new Set(logs.filter((l) => l.loved).map((l) => l.user_id)).size;
 
   const myLog = logs.find((l) => l.user_id === profile.id) ?? null;
-  const onList = mySaved.length > 0;
   const spotify = album.spotify_url || spotifySearchUrl(album);
   const others = queued.filter((q) => q.user_id !== profile.id);
 
@@ -80,7 +94,7 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
               .join(" · ")}
           </p>
 
-          <AlbumActions album={album} myLog={myLog} onList={onList} saved={mySaved} wantVinyl={wantVinyl} wantLive={wantLive} spotifyUrl={spotify} meId={profile.id} autoRate={rate === "1"} />
+          <AlbumActions album={album} myLog={myLog} wantVinyl={wantVinyl} wantLive={wantLive} spotifyUrl={spotify} meId={profile.id} autoRate={rate === "1"} />
         </div>
       </section>
 
@@ -132,6 +146,8 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
           </p>
         </section>
       )}
+
+      <LinerNotes key={album.id} albumId={album.id} initial={notes} related={related} />
 
       <section className="mt-6">
         <h2 className="mb-3 px-5 text-sm font-semibold text-mute">{logs.length ? "What curators said" : "No one's rated this yet"}</h2>

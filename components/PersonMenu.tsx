@@ -1,5 +1,6 @@
 "use client";
 
+import { Portal } from "@/components/Portal";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setBlock } from "@/app/actions";
@@ -52,7 +53,7 @@ export function PersonMenu({ personId, name, blocked }: { personId: string; name
           {confirm ? (
             <div className="p-3">
               <p className="text-sm">
-                Block {first}? You won&apos;t see their posts or replies, they can&apos;t reply to you, tag you or suggest you albums, and you stop being each other&apos;s selectors. They aren&apos;t told.
+                Block {first}? You won&apos;t see their posts or replies, they can&apos;t reply to you, tag you or put you on to albums, and you stop being each other&apos;s selectors. They aren&apos;t told.
               </p>
               <div className="mt-3 flex gap-2">
                 <button onClick={() => setConfirm(false)} className="h-9 flex-1 rounded-full border border-line text-sm">
@@ -87,7 +88,7 @@ export function PersonMenu({ personId, name, blocked }: { personId: string; name
           )}
         </div>
       )}
-      {reporting && <ReportSheet what={first} targetUser={personId} onClose={() => setReporting(false)} />}
+      {reporting && <Portal><ReportSheet what={first} targetUser={personId} onClose={() => setReporting(false)} /></Portal>}
     </div>
   );
 }

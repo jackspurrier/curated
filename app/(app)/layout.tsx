@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { TabBar } from "@/components/TabBar";
+import { CrateProvider, type Crate } from "@/components/CrateProvider";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile } = await getMe();
@@ -18,15 +19,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
   if (!profile.onboarded) redirect("/welcome");
-  const [{ data: unread }, { count: pendingInvites }] = await Promise.all([
+  const [{ data: unread }, { count: pendingInvites }, { data: crate }] = await Promise.all([
     supabase.rpc("unread_activity"),
     profile.is_admin
       ? supabase.from("invite_proposals").select("id", { count: "exact", head: true }).eq("status", "pending")
       : Promise.resolve({ count: 0 }),
+    supabase.from("listen_list").select("album_id, kind").eq("user_id", user.id),
   ]);
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-28">
-      {children}
+      <CrateProvider initial={(crate ?? []) as { album_id: string; kind: Crate }[]}>{children}</CrateProvider>
       <TabBar username={profile.username} unread={typeof unread === "number" ? unread : 0} adminPending={pendingInvites ?? 0} />
     </div>
   );

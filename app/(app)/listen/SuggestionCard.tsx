@@ -37,7 +37,7 @@ export function SuggestionCard({ s }: { s: SuggestionRow }) {
           <Link href={`/u/${s.profiles.username}`} className="font-medium text-paper">
             {s.profiles.display_name}
           </Link>{" "}
-          suggested this · {timeAgo(s.created_at)}
+          put you on · {timeAgo(s.created_at)}
         </span>
       </p>
       <Link href={`/album/${s.album_id}`} className="mt-3 flex items-center gap-3">

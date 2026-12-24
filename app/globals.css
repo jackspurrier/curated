@@ -72,3 +72,13 @@ strong,
     transition: none !important;
   }
 }
+
+/* A record sliding out of its sleeve. */
+@keyframes slideout {
+  from {
+    transform: translateX(0) rotate(0);
+  }
+  to {
+    transform: translateX(88px) rotate(120deg);
+  }
+}

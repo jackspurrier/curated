@@ -12,6 +12,7 @@ import { search as searchApple } from "@/lib/itunes";
 import { addRare } from "@/app/actions";
 import { ArtistImage } from "@/components/ArtistImage";
 import { Avatar } from "@/components/Avatar";
+import { OG } from "@/components/OG";
 import { useFriends, type Friend } from "@/components/Mentions";
 
 const RECENT_KEY = "curated:recent-searches";
@@ -399,7 +400,10 @@ function PersonRow({ f }: { f: Friend }) {
       <Link href={`/u/${f.username}`} className="flex items-center gap-3 px-5 py-2.5 transition active:bg-panel">
         <Avatar name={f.display_name} hue={f.hue} size={40} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{f.display_name}</span>
+          <span className="block truncate font-medium">
+            {f.display_name}
+            <OG on={f.og} />
+          </span>
           <span className="block truncate text-sm text-mute">@{f.username}</span>
         </span>
         <svg width="16" height="16" viewBox="0 0 24 24" className="text-mute" aria-hidden>

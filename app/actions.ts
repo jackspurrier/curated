@@ -10,6 +10,8 @@ import { previewLink, type LinkPreview } from "@/lib/linkpreview";
 import { findSpotifyUrl } from "@/lib/spotify";
 import { EMOJIS } from "@/lib/emoji";
 import { seasonFor } from "@/lib/season";
+import { savedNotes, fetchAndSaveNotes } from "@/lib/notes";
+import type { Notes } from "@/lib/wikipedia";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -116,7 +118,7 @@ export async function toggleReaction(logId: string, emoji: string, on: boolean) 
   revalidatePath("/", "layout");
 }
 
-export type Crate = "listen" | "vinyl" | "live";
+export type Crate = "listen" | "vinyl" | "live" | "own";
 
 /** Save an album to one of your crates (to listen to, to buy on vinyl, to see live), or take it off. */
 export async function toggleListen(albumId: string, onList: boolean, kind: Crate = "listen") {
@@ -126,6 +128,8 @@ export async function toggleListen(albumId: string, onList: boolean, kind: Crate
   } else {
     await ensureAlbum(albumId);
     await supabase.from("listen_list").upsert({ user_id: user.id, album_id: albumId, kind }, { onConflict: "user_id,album_id,kind", ignoreDuplicates: true });
+    // Once you own it, it's off the wanted-on-vinyl list.
+    if (kind === "own") await supabase.from("listen_list").delete().eq("user_id", user.id).eq("album_id", albumId).eq("kind", "vinyl");
   }
   revalidatePath("/", "layout");
 }
@@ -171,7 +175,7 @@ export async function addComment(logId: string, body: string) {
   const { data, error } = await supabase
     .from("log_comments")
     .insert({ log_id: logId, user_id: user.id, body: text })
-    .select("*, profiles!log_comments_user_id_fkey(username, display_name, hue)")
+    .select("*, profiles!log_comments_user_id_fkey(username, display_name, hue, og)")
     .single();
   if (error) return { error: error.message };
   await syncMentions(supabase, user.id, logId, data.id, text);
@@ -480,4 +484,39 @@ export async function albumTracks(albumId: string): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+/** Liner notes for an album: the saved copy, or a first look-up. Null means "try again later". */
+export async function loadNotes(albumId: string): Promise<Notes | null> {
+  const { supabase } = await requireUser();
+  const saved = await savedNotes(supabase, albumId);
+  if (saved) return saved;
+  const { data: album } = await supabase.from("albums").select("id, title, artist").eq("id", albumId).maybeSingle();
+  if (!album) return null;
+  try {
+    return await fetchAndSaveNotes(supabase, album);
+  } catch {
+    return null;
+  }
+}
+
+export type ShelfVoice = {
+  id: string;
+  rating: number | null;
+  review: string;
+  top_tracks: string[];
+  profiles: { username: string; display_name: string; hue: number; og?: boolean };
+};
+
+/** What everyone else said about a record pulled off a shelf. */
+export async function shelfVoices(albumId: string, exceptUserId: string): Promise<ShelfVoice[]> {
+  const { supabase } = await requireUser();
+  const { data } = await supabase
+    .from("logs")
+    .select("id, rating, review, top_tracks, profiles!logs_user_id_fkey(username, display_name, hue, og)")
+    .eq("album_id", albumId)
+    .neq("user_id", exceptUserId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return (data ?? []) as unknown as ShelfVoice[];
 }

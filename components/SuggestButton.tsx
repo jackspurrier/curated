@@ -1,10 +1,11 @@
 "use client";
 
+import { Portal } from "@/components/Portal";
 import { useState } from "react";
 import type { Album } from "@/lib/types";
 import { SuggestSheet } from "./SuggestSheet";
 
-export function SuggestButton({ album, meId, className, label = "Suggest to a curator" }: { album: Album; meId: string; className?: string; label?: string }) {
+export function SuggestButton({ album, meId, className, label = "Put them on" }: { album: Album; meId: string; className?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -14,7 +15,7 @@ export function SuggestButton({ album, meId, className, label = "Suggest to a cu
         </svg>
         {label}
       </button>
-      {open && <SuggestSheet album={album} meId={meId} onClose={() => setOpen(false)} />}
+      {open && <Portal><SuggestSheet album={album} meId={meId} onClose={() => setOpen(false)} /></Portal>}
     </>
   );
 }

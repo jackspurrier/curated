@@ -3,7 +3,7 @@ import { Logo } from "@/components/Mark";
 
 export const metadata = { title: "Privacy · curated" };
 
-const UPDATED = "18 December 2026 (place and season stamps added)";
+const UPDATED = "24 December 2026 (liner notes and records you own added)";
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
 const SECTIONS: { h: string; body: React.ReactNode }[] = [
@@ -22,13 +22,13 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
       <ul className="list-disc space-y-1 pl-5">
         <li>Your email address, to sign you in and to check you were invited.</li>
         <li>Your profile: name, username, bio and your high fidelity five.</li>
-        <li>What you post: ratings, reviews, replies, reactions, tags, suggestions, your crates (queued, vinyl, live) and who your selectors are.</li>
+        <li>What you post: ratings, reviews, replies, reactions, tags, suggestions, your crates (queued, vinyl, live), the records you say you own and who your selectors are.</li>
         <li>Records you add, including any cover photo you upload.</li>
         <li>
           Where and when you rated something: the date, the season, and your city, worked out roughly from your internet connection (never GPS). The city is shown on
           the rating so you can remove it, and you can switch it off in your profile.
         </li>
-        <li>If you choose to add it, your birth year. It&apos;s private to you and only used to filter your own diary by age.</li>
+        <li>If you choose to add it, your birth year. It&apos;s private to you and only used to filter your own shelf by age.</li>
         <li>Reports you make and people you block. These are private to you and whoever runs curated.</li>
       </ul>
     ),
@@ -54,12 +54,13 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
           terms and album details are sent, never your account details.
         </li>
         <li>Links you paste (SoundCloud, Bandcamp, YouTube, Discogs) are fetched to fill in album details.</li>
+        <li>Liner notes come from Wikipedia. We send the album title and artist from our server, nothing about you, and keep the short result.</li>
       </ul>
     ),
   },
   {
     h: "Cookies",
-    body: <>Two kinds only: one to keep you signed in, and one to remember whether home shows all curators or just your selectors. No analytics or advertising cookies.</>,
+    body: <>Two kinds only: one to keep you signed in, and one to remember whether the cypher shows all curators or just your selectors. No analytics or advertising cookies.</>,
   },
   {
     h: "How long we keep it",

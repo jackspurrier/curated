@@ -275,3 +275,19 @@ create table if not exists public.album_flags (
 );
 -- Also on the live project: suggestions, mentions and curations tables, the 'covers' storage bucket,
 -- and newer versions of my_activity / unread_activity. See the Supabase migrations list for exact SQL.
+
+-- OG tag (first 50 curators), owned records and liner notes. Migration: og_owned_and_liner_notes.
+-- profiles.member_no is set by a before-insert trigger (private.set_member_no) from member_no_seq;
+-- profiles.og is generated as coalesce(member_no, 999999) <= 50.
+-- listen_list.kind allows 'listen', 'vinyl', 'live', 'own'.
+create table if not exists public.album_notes (
+  album_id text primary key references public.albums(id) on delete cascade,
+  found boolean not null default false,
+  title text,
+  url text,
+  summary text,
+  sections jsonb not null default '[]',
+  facts jsonb not null default '{}',
+  producers text[] not null default '{}',
+  fetched_at timestamptz not null default now()
+);

@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { getMe } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { timeAgo } from "@/lib/time";
-import { labelFor } from "@/lib/emoji";
+import { OG } from "@/components/OG";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,11 @@ type Item = {
 export default async function ActivityPage() {
   const { supabase, profile } = await getMe();
   const seenAt = profile?.activity_seen_at ? new Date(profile.activity_seen_at).getTime() : 0;
-  const { data } = await supabase.rpc("my_activity", { max_rows: 60 });
+  const [{ data }, { data: ogRows }] = await Promise.all([
+    supabase.rpc("my_activity", { max_rows: 60 }),
+    supabase.from("profiles").select("username").eq("og", true),
+  ]);
+  const ogs = new Set((ogRows ?? []).map((r) => r.username as string));
   const items = (data ?? []) as Item[];
   // Opening this page counts as reading it: mark it after the page has been sent.
   after(() => supabase.from("profiles").update({ activity_seen_at: new Date().toISOString() }).eq("id", profile!.id));
@@ -36,28 +40,28 @@ export default async function ActivityPage() {
   return (
     <main>
       <header className="safe-top px-5 pt-4">
-        <h1 className="font-display text-[34px] leading-tight">inbox</h1>
-        <p className="text-sm text-mute">Just what&apos;s for you: who selected you, suggestions, tags, reactions and replies to your reviews, and new replies in threads you&apos;ve joined. Everything else is on home.</p>
+        <h1 className="font-display text-[34px] leading-tight">shouts</h1>
+        <p className="text-sm text-mute">Who&apos;s shouting you: reactions, replies, tags, records people think you&apos;ll love, and who selected you.</p>
       </header>
 
       {items.length === 0 ? (
         <div className="mx-5 mt-6 rounded-3xl bg-panel p-6 text-center">
           <p className="text-paper/85">Nothing yet. When curators like or reply to your reviews, it shows up here.</p>
           <Link href="/" className="mt-4 inline-block rounded-full bg-gold px-5 py-3 font-semibold text-ink">
-            See what friends are saying
+            Join the cypher
           </Link>
         </div>
       ) : (
         <>
-          {fresh.length > 0 && <Group title="new" items={fresh} highlight />}
-          {older.length > 0 && <Group title={fresh.length ? "earlier" : "recent"} items={older} />}
+          {fresh.length > 0 && <Group title="new" items={fresh} ogs={ogs} highlight />}
+          {older.length > 0 && <Group title={fresh.length ? "earlier" : "recent"} items={older} ogs={ogs} />}
         </>
       )}
     </main>
   );
 }
 
-function Group({ title, items, highlight }: { title: string; items: Item[]; highlight?: boolean }) {
+function Group({ title, items, ogs, highlight }: { title: string; items: Item[]; ogs: Set<string>; highlight?: boolean }) {
   return (
     <section className="mt-6">
       <h2 className="px-5 text-sm font-semibold text-mute">{title}</h2>
@@ -79,7 +83,8 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] leading-snug">
-                  <b className="font-semibold">{i.actor_name}</b> {verb(i)} {i.album_title && <b className="font-semibold">{i.album_title}</b>}
+                  <b className="font-semibold">{i.actor_name}</b>
+                  <OG on={ogs.has(i.actor_username)} /> {verb(i)} {i.album_title && <b className="font-semibold">{i.album_title}</b>}
                   {i.kind === "suggestion_listened" && i.rating ? <span className="text-mute"> · ★ {Number(i.rating)}</span> : null}
                 </span>
                 {i.kind !== "like" && i.body && (
@@ -104,17 +109,17 @@ function Group({ title, items, highlight }: { title: string; items: Item[]; high
 function verb(i: Item) {
   switch (i.kind) {
     case "like":
-      return `reacted ${i.body ?? "🔥"} ${labelFor(i.body ?? "🔥")} to your review of`;
+      return `reacted ${i.body ?? "🔥"} to your review of`;
     case "reply_reaction":
-      return `reacted ${(i.body ?? "🔥").split(" ")[0]} ${labelFor((i.body ?? "🔥").split(" ")[0])} to your reply on`;
+      return `reacted ${(i.body ?? "🔥").split(" ")[0]} to your reply on`;
     case "reply":
       return i.on_mine ? "replied to your review of" : "also replied on";
     case "mention":
       return i.on_mine ? "tagged you in their review of" : "tagged you in a reply on";
     case "suggestion":
-      return "thinks you should listen to";
+      return "is putting you on to";
     case "suggestion_listened":
-      return "listened to your suggestion,";
+      return "listened to the record you put them on to,";
     case "curated":
       return "selected you. Your posts now show in their selectors.";
   }

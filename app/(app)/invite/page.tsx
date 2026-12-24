@@ -24,7 +24,7 @@ export default async function InvitePage() {
   const [{ data: proposalData }, { count: members }] = await Promise.all([
     supabase
       .from("invite_proposals")
-      .select("id, name, note, status, created_at, proposed_by, profiles!invite_proposals_proposed_by_fkey(display_name, hue, username), invite_votes(user_id)")
+      .select("id, name, note, status, created_at, proposed_by, profiles!invite_proposals_proposed_by_fkey(display_name, hue, username, og), invite_votes(user_id)")
       .neq("status", "declined")
       .order("created_at", { ascending: false })
       .limit(100),
@@ -45,7 +45,7 @@ export default async function InvitePage() {
       ) : (
         <>
           <p className="mt-1 text-mute">
-            curated grows by proposal. Suggest someone and say why; other curators can back them, and Jack lets them in. Emails stay private.
+            curated grows by proposal. Put someone forward and say why; other curators can back them, and Jack lets them in. Emails stay private.
           </p>
           <ProposeForm />
         </>

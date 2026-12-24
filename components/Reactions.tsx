@@ -89,16 +89,15 @@ export function Reactions({
           </button>
         ))}
         {picking ? (
-          <div className="grid animate-fade grid-cols-4 gap-0.5 rounded-2xl border border-line bg-panel p-1" role="group" aria-label="Pick a reaction">
+          <div className="inline-flex animate-fade items-center rounded-full border border-line bg-panel px-1" role="group" aria-label="Pick a reaction">
             {EMOJIS.map((e) => (
               <button
                 key={e}
                 onClick={() => toggle(e)}
-                className="flex w-[46px] flex-col items-center justify-center rounded-xl py-1 transition active:scale-90"
+                className="flex h-9 w-9 items-center justify-center text-lg leading-none transition active:scale-90"
                 aria-label={`React ${labelFor(e)}`}
               >
-                <span className="text-lg leading-none">{e}</span>
-                <span className="mt-0.5 text-[9px] leading-none text-mute">{labelFor(e)}</span>
+                {e}
               </button>
             ))}
           </div>
@@ -126,7 +125,7 @@ export function Reactions({
         <div className="absolute left-0 top-full z-30 mt-2 w-64 animate-fade rounded-xl border border-line bg-panel p-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,.25)]">
           <p className="text-sm text-mute">
             <span className="mr-1 text-base">{open.e}</span>
-            <span className="text-paper">{labelFor(open.e)}</span> · from
+            from
           </p>
           <ul className="mt-1.5 space-y-1">
             {open.who.map((w) => (
@@ -142,7 +141,7 @@ export function Reactions({
             }}
             className="mt-3 h-9 w-full rounded-full border border-line text-sm"
           >
-            {open.mine ? `Remove my ${open.e}` : `Add my ${open.e} ${labelFor(open.e)}`}
+            {open.mine ? `Remove my ${open.e}` : `Add my ${open.e}`}
           </button>
         </div>
       )}

@@ -46,6 +46,15 @@ export function Sleeve({ className = "", style }: { className?: string; style?: 
   );
 }
 
+/** Just the record and sleeve, for the app header. */
+export function SleeveMark({ height = 26 }: { height?: number }) {
+  return (
+    <span role="img" aria-label="curated" className="inline-flex text-paper">
+      <Sleeve style={{ height, width: (height * 34) / 24 }} />
+    </span>
+  );
+}
+
 /** The mark on its own, for tight spots. */
 export function Mark({ size = 22 }: { size?: number }) {
   return <Disc style={{ width: size, height: size }} />;

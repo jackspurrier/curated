@@ -5,12 +5,21 @@ import { usePathname } from "next/navigation";
 
 const icons = {
   feed: (
-    <path d="M4 5h16M4 12h16M4 19h10" strokeWidth="2" strokeLinecap="round" fill="none" stroke="currentColor" />
+    <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {/* a circle of people */}
+      <circle cx="12" cy="4.6" r="2" />
+      <circle cx="19.2" cy="9.8" r="2" />
+      <circle cx="16.5" cy="18.4" r="2" />
+      <circle cx="7.5" cy="18.4" r="2" />
+      <circle cx="4.8" cy="9.8" r="2" />
+    </g>
   ),
   search: (
-    <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M16 16l4 4" />
+    <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {/* the needle dropping on a record */}
+      <circle cx="10" cy="13.5" r="7.2" />
+      <circle cx="10" cy="13.5" r="1.4" />
+      <path d="M20 3v7.5l-5.2 4.4" />
     </g>
   ),
   saved: (
@@ -22,14 +31,17 @@ const icons = {
   ),
   bell: (
     <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3.5 13.5l2.6-7.2A1.5 1.5 0 017.5 5.3h9a1.5 1.5 0 011.4 1l2.6 7.2V18a1.5 1.5 0 01-1.5 1.5h-14A1.5 1.5 0 013.5 18z" />
-      <path d="M3.5 13.5H8l1.2 2h5.6l1.2-2h4.5" />
+      {/* a megaphone */}
+      <path d="M4 10v4h3.5l9 4.5v-13l-9 4.5z" />
+      <path d="M8 14.5l1.2 5h2.3l-1-3.8M20 10v4" />
     </g>
   ),
   me: (
-    <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <circle cx="12" cy="8.5" r="4" />
-      <path d="M4.5 20c1.4-3.6 4.2-5.2 7.5-5.2s6.1 1.6 7.5 5.2" />
+    <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {/* records on a shelf */}
+      <path d="M3 20.5h18" />
+      <path d="M5 4.5v12.5M9 4.5v12.5M13 4.5v12.5" />
+      <path d="M16.2 5l3.6 11.8" />
     </g>
   ),
 };
@@ -37,11 +49,11 @@ const icons = {
 export function TabBar({ username, unread = 0, adminPending = 0 }: { username: string; unread?: number; adminPending?: number }) {
   const path = usePathname();
   const tabs = [
-    { href: "/", label: "home", icon: icons.feed, active: path === "/" },
+    { href: "/", label: "cypher", icon: icons.feed, active: path === "/" },
     { href: "/search", label: "dig", icon: icons.search, active: path.startsWith("/search") },
     { href: "/listen", label: "crate", icon: icons.saved, active: path.startsWith("/listen") },
-    { href: "/activity", label: "inbox", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
-    { href: `/u/${username}`, label: "you", icon: icons.me, active: path === `/u/${username}`, badge: path === `/u/${username}` ? 0 : adminPending },
+    { href: "/activity", label: "shouts", icon: icons.bell, active: path.startsWith("/activity"), badge: path.startsWith("/activity") ? 0 : unread },
+    { href: `/u/${username}`, label: "shelf", icon: icons.me, active: path === `/u/${username}`, badge: path === `/u/${username}` ? 0 : adminPending },
   ];
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/90 backdrop-blur-xl">

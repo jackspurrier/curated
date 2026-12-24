@@ -1,10 +1,12 @@
 "use client";
 
+import { Portal } from "@/components/Portal";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Comment } from "@/lib/types";
 import { addComment, deleteComment } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
+import { OG } from "@/components/OG";
 import { MentionField, RichText } from "@/components/Mentions";
 import { ReportSheet } from "@/components/ReportSheet";
 import { Reactions } from "@/components/Reactions";
@@ -78,6 +80,7 @@ export function Thread({
                 <Link href={`/u/${c.profiles.username}`} className="font-semibold">
                   {c.profiles.display_name}
                 </Link>
+                <OG on={c.profiles.og} />
                 <span className="text-mute"> · {timeAgo(c.created_at)}</span>
               </p>
               <p className="mt-0.5 whitespace-pre-line text-[15px] leading-snug text-paper/90">
@@ -147,7 +150,7 @@ export function Thread({
         {error && <p className="mx-auto max-w-xl pt-1 text-sm text-coral">{error}</p>}
       </form>
       {reporting && (
-        <ReportSheet what={`${reporting.profiles.display_name}'s reply`} targetUser={reporting.user_id} logId={logId} commentId={reporting.id} onClose={() => setReporting(null)} />
+        <Portal><ReportSheet what={`${reporting.profiles.display_name}'s reply`} targetUser={reporting.user_id} logId={logId} commentId={reporting.id} onClose={() => setReporting(null)} /></Portal>
       )}
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Portal } from "@/components/Portal";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ export function UpNextRow({ album, kind = "listen" }: { album: Album; kind?: Cra
       >
         ✕
       </button>
-      {open && <LogSheet album={album} onClose={() => setOpen(false)} onSaved={() => setGone(true)} />}
+      {open && <Portal><LogSheet album={album} onClose={() => setOpen(false)} onSaved={() => setGone(true)} /></Portal>}
     </div>
   );
 }

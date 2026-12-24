@@ -1,17 +1,17 @@
 "use client";
 
+import { Portal } from "@/components/Portal";
 import { useState } from "react";
 import type { Album, Log } from "@/lib/types";
 import { LogSheet } from "@/components/LogSheet";
 import { Stars } from "@/components/Stars";
 import { SuggestButton } from "@/components/SuggestButton";
-import { SaveMenu, type Crate } from "@/components/SaveMenu";
+import { SaveMenu } from "@/components/SaveMenu";
+import { useCrate } from "@/components/CrateProvider";
 
 export function AlbumActions({
   album,
   myLog,
-  onList,
-  saved = [],
   wantVinyl = 0,
   wantLive = 0,
   spotifyUrl,
@@ -20,14 +20,13 @@ export function AlbumActions({
 }: {
   album: Album;
   myLog: Log | null;
-  onList: boolean;
-  saved?: Crate[];
   wantVinyl?: number;
   wantLive?: number;
   spotifyUrl: string;
   meId: string;
   autoRate?: boolean;
 }) {
+  const onList = useCrate(album.id).on.length > 0;
   const [open, setOpen] = useState<"new" | "edit" | null>(autoRate && !myLog ? "new" : null);
   // Curator-added records play where they came from (SoundCloud, Bandcamp…); others on Spotify.
   const apple = /^\d+$/.test(album.id);
@@ -53,7 +52,7 @@ export function AlbumActions({
         >
           {myLog ? "Rate again" : "Rate it"}
         </button>
-        <SaveMenu albumId={album.id} title={album.title} artist={album.artist} saved={saved} wantVinyl={wantVinyl} wantLive={wantLive} />
+        <SaveMenu albumId={album.id} title={album.title} artist={album.artist} wantVinyl={wantVinyl} wantLive={wantLive} />
 
         <a
           href={playUrl}
@@ -70,7 +69,7 @@ export function AlbumActions({
       <SuggestButton
         album={album}
         meId={meId}
-        label="Suggest to a curator"
+        label="put them on"
         className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-paper/20 bg-panel/70 text-[15px] backdrop-blur"
       />
       <p className="mt-2 text-center text-xs text-mute">
@@ -98,7 +97,7 @@ export function AlbumActions({
         )}
       </p>
 
-      {open && <LogSheet album={album} existing={open === "edit" ? myLog : null} onClose={() => setOpen(null)} />}
+      {open && <Portal><LogSheet album={album} existing={open === "edit" ? myLog : null} onClose={() => setOpen(null)} /></Portal>}
     </>
   );
 }

@@ -11,6 +11,9 @@ import { Avatar } from "./Avatar";
 import { Reactions } from "./Reactions";
 import { ShareButton } from "./ShareButton";
 import { LogMenu } from "./LogMenu";
+import { OG } from "./OG";
+import { Medals } from "./Medals";
+import { SaveMenu } from "./SaveMenu";
 import { MentionField, RichText } from "./Mentions";
 import { timeAgo } from "@/lib/time";
 
@@ -44,7 +47,8 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
             <p className="min-w-0 flex-1 text-[15px] leading-tight">
               <Link href={`/u/${log.profiles.username}`} className="font-semibold">
                 {log.profiles.display_name}
-              </Link>{" "}
+              </Link>
+              <OG on={log.profiles.og} />{" "}
               <span className="text-mute">{verb(log)}</span>
               {curated && (
                 <span className="ml-1.5 inline-block rounded-full bg-paper px-1.5 py-px align-[2px] text-[10px] font-medium text-ink">selector</span>
@@ -78,12 +82,6 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
               </div>
             ) : null}
             {(log.season || log.city) && <p className="mt-1 text-xs text-mute">{[log.season, log.city].filter(Boolean).join(" · ")}</p>}
-            {log.top_tracks && log.top_tracks.length > 0 && (
-              <p className="mt-1 truncate text-xs text-paper/80">
-                <span className="text-mute">♫ </span>
-                {log.top_tracks.join(" · ")}
-              </p>
-            )}
           </div>
         </Link>
 
@@ -95,8 +93,13 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
           </Link>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <Reactions logId={log.id} reactions={log.log_likes} meId={meId} />
+        <Medals tracks={log.top_tracks} className="mt-2.5 px-1" />
+
+        <div className="mt-3 flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <Reactions logId={log.id} reactions={log.log_likes} meId={meId} />
+            <SaveMenu small albumId={log.album_id} title={log.albums.title} artist={log.albums.artist} />
+          </div>
           <ShareButton
             compact
             title={`${log.albums.title}: ${log.profiles.display_name}'s review`}
@@ -169,7 +172,8 @@ function Replies({
         <div key={c.id} className="flex gap-2.5 py-1.5">
           <Avatar name={c.profiles.display_name} hue={c.profiles.hue} size={24} />
           <p className="min-w-0 flex-1 text-[14px] leading-snug">
-            <span className="font-semibold">{c.profiles.display_name}</span>{" "}
+            <span className="font-semibold">{c.profiles.display_name}</span>
+            <OG on={c.profiles.og} />{" "}
             <RichText className="text-paper/85" text={c.body.length > 220 ? c.body.slice(0, 217) + "…" : c.body} />
             <span className="ml-1.5 text-xs text-mute">{timeAgo(c.created_at)}</span>
           </p>

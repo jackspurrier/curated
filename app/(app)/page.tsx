@@ -4,7 +4,12 @@ import type { Album, Comment, FeedLog, Profile } from "@/lib/types";
 import { LogCard } from "@/components/LogCard";
 import { Cover } from "@/components/Cover";
 import { Avatar } from "@/components/Avatar";
-import { Logo } from "@/components/Mark";
+import { SleeveMark } from "@/components/Mark";
+import { OG } from "@/components/OG";
+import { RecordRows } from "@/components/RecordRows";
+import { picksFor, tallies } from "@/lib/picks";
+import { fetchAndSaveNotes } from "@/lib/notes";
+import { after } from "next/server";
 import { timeAgo } from "@/lib/time";
 import { CurateButton } from "@/components/CurateButton";
 import { CircleToggle } from "@/components/CircleToggle";
@@ -12,12 +17,21 @@ import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
-const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)";
+const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)";
 // Name the link explicitly: reactions and replies give other routes from a log to a person.
-const PERSON = "profiles!logs_user_id_fkey(username, display_name, hue)";
-const REPLIER = "profiles!log_comments_user_id_fkey(username, display_name, hue)";
-type Person = Pick<Profile, "username" | "display_name" | "hue">;
-type MonthRow = { id: string; user_id: string; album_id: string; rating: number | null; review: string; created_at: string; albums: Album; profiles: Person };
+const PERSON = "profiles!logs_user_id_fkey(username, display_name, hue, og)";
+const REPLIER = "profiles!log_comments_user_id_fkey(username, display_name, hue, og)";
+type Person = Pick<Profile, "username" | "display_name" | "hue"> & { og?: boolean };
+type GroupRow = {
+  user_id: string;
+  album_id: string;
+  rating: number | null;
+  created_at: string;
+  albums: Album;
+  profiles: Person;
+  log_likes: { user_id: string }[];
+  log_comments: { count: number }[];
+};
 type ReplyRow = Comment;
 
 function greeting(name: string) {
@@ -35,45 +49,38 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   const me = profile!;
   const now = Date.now();
   const week = new Date(now - 7 * 864e5).toISOString();
-  const month = new Date(now - 30 * 864e5).toISOString();
+  const season = new Date(now - 90 * 864e5).toISOString();
 
   // The friends you curate: highlighted everywhere, and the only voices in "curated".
-  const [{ data: curData }, { data: everyone }] = await Promise.all([
+  const [{ data: curData }, { data: everyone }, { data: mineData }] = await Promise.all([
     supabase.from("curations").select("person").eq("curator", me.id),
-    supabase.from("profiles").select("id, username, display_name, hue").neq("id", me.id).order("display_name"),
+    supabase.from("profiles").select("id, username, display_name, hue, og").neq("id", me.id).order("display_name"),
+    supabase.from("logs").select("album_id").eq("user_id", me.id),
   ]);
   const curatedIds = new Set((curData ?? []).map((c) => c.person as string));
-  // Once you've selected people, home opens on them (like following), unless you've chosen otherwise.
+  // Once you've selected people, the cypher opens on them (like following), unless you've chosen otherwise.
   const circle = circleParam ?? remembered ?? (curatedIds.size > 0 ? "curated" : "all");
   const curatedOnly = circle === "curated";
-  const { data: crateData } = await supabase
-    .from("listen_list")
-    .select("kind, added_at, albums(id, title, artist, artwork_url)")
-    .eq("user_id", me.id)
-    .order("added_at", { ascending: false })
-    .limit(120);
-  const crates = (["listen", "vinyl", "live"] as const).map((k) => {
-    const items = ((crateData ?? []) as unknown as { kind: string; albums: Album }[]).filter((r) => r.kind === k).map((r) => r.albums);
-    return { k, items, label: k === "listen" ? "queued" : k, hint: k === "listen" ? "to listen to" : k === "vinyl" ? "to buy" : "to see" };
-  });
-
   let feedQuery = supabase.from("logs").select(SELECT).order("created_at", { ascending: false }).limit(30);
   if (onlyReviews) feedQuery = feedQuery.neq("review", "");
   if (curatedOnly) feedQuery = feedQuery.in("user_id", [...curatedIds, me.id]);
 
-  const [{ data: feedData }, { data: monthData }, { data: weekReplies }] = await Promise.all([
+  const [{ data: feedData }, { data: groupData }, { data: weekReplies }, { data: notesData }] = await Promise.all([
     feedQuery,
     supabase
       .from("logs")
-      .select(`id, user_id, album_id, rating, review, created_at, albums(id, title, artist, artwork_url, kind, year), ${PERSON}`)
-      .gte("created_at", month)
-      .limit(500),
+      .select(`user_id, album_id, rating, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), ${PERSON}`)
+      .gte("created_at", season)
+      .order("created_at", { ascending: false })
+      .limit(600),
     supabase.from("log_comments").select(`id, log_id, user_id, body, created_at, ${REPLIER}`).gte("created_at", week).order("created_at", { ascending: false }).limit(400),
+    supabase.from("album_notes").select("album_id, producers").limit(2000),
   ]);
   const logs = (feedData ?? []) as FeedLog[];
   // In "curated", every section shows only you and the curators you've picked.
   const inCircle = (uid: string) => !curatedOnly || uid === me.id || curatedIds.has(uid);
-  const monthRows = ((monthData ?? []) as unknown as MonthRow[]).filter((r) => inCircle(r.user_id));
+  const groupAll = (groupData ?? []) as unknown as GroupRow[];
+  const group = groupAll.filter((r) => inCircle(r.user_id));
   const replies = ((weekReplies ?? []) as unknown as ReplyRow[]).filter((r) => inCircle(r.user_id));
 
   // ---- Hot threads: reviews with the most replies this week, freshest first on ties.
@@ -108,44 +115,71 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   const logById = new Map<string, FeedLog>([...logs, ...((hotLogs ?? []) as unknown as FeedLog[])].map((l) => [l.id, l]));
   const hot = hotIds.map((id) => ({ log: logById.get(id), t: threads.get(id)! })).filter((h) => h.log && inCircle(h.log.user_id)) as { log: FeedLog; t: NonNullable<ReturnType<typeof threads.get>> }[];
 
-  // ---- This week's pulse.
-  const weekRows = monthRows.filter((r) => r.created_at >= week);
-  const rated = weekRows.filter((r) => r.rating != null).map((r) => Number(r.rating));
-  const avg = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
-  const reviewsThisWeek = weekRows.filter((r) => r.review).length;
-
-  const perAlbum = new Map<string, { album: Album; n: number; sum: number; rated: number; by: Map<string, Person> }>();
-  for (const r of monthRows) {
-    const a = perAlbum.get(r.album_id) ?? { album: r.albums, n: 0, sum: 0, rated: 0, by: new Map() };
-    a.n++;
-    a.by.set(r.user_id, r.profiles);
-    if (r.rating != null) {
-      a.sum += Number(r.rating);
-      a.rated++;
-    }
-    perAlbum.set(r.album_id, a);
-  }
-  const popular = [...perAlbum.values()].sort((a, b) => b.n - a.n || b.sum / (b.rated || 1) - a.sum / (a.rated || 1)).slice(0, 10);
-  const topRated = [...perAlbum.values()].filter((a) => a.rated > 0).sort((a, b) => b.sum / b.rated - a.sum / a.rated || b.rated - a.rated)[0];
-
-  const activity = new Map<string, { p: Person; n: number }>();
-  for (const r of weekRows) activity.set(r.user_id, { p: r.profiles, n: (activity.get(r.user_id)?.n ?? 0) + 1 });
-  for (const r of replies) activity.set(r.user_id, { p: r.profiles, n: (activity.get(r.user_id)?.n ?? 0) + 1 });
-  const onARoll = [...activity.values()].sort((a, b) => b.n - a.n)[0];
-  const seenAt = me.activity_seen_at ?? "";
-
-  const tiles = [
-    { k: "rated", v: String(weekRows.length) },
-    { k: "reviews", v: String(reviewsThisWeek) },
-    { k: "replies", v: String(replies.length) },
-    { k: "avg rating", v: avg ? avg.toFixed(1) : "–" },
+  // ---- Records: what's spinning, what's earned a wheel up, what's top shelf, and picks for you.
+  const toRow = (r: GroupRow) => ({
+    user_id: r.user_id,
+    album_id: r.album_id,
+    rating: r.rating == null ? null : Number(r.rating),
+    created_at: r.created_at,
+    name: r.profiles.display_name,
+    album: r.albums,
+    buzz: r.log_likes.filter((l) => l.user_id !== r.user_id).length + (r.log_comments[0]?.count ?? 0),
+  });
+  const t = tallies(group.map(toRow), now);
+  const heard = new Set((mineData ?? []).map((r) => r.album_id as string));
+  const names = (p: Map<string, string>) => {
+    const n = [...p.values()].map((x) => x.split(" ")[0]);
+    return n.length > 2 ? `${n[0]}, ${n[1]} +${n.length - 2}` : n.join(" & ");
+  };
+  const rowsOfRecords = [
+    {
+      key: "spinning",
+      label: "now spinning",
+      hint: "what other curators are playing that you haven't rated",
+      empty: "You've rated everything the others are playing.",
+      items: t.recent
+        .filter((a) => !heard.has(a.album.id) && [...a.people.keys()].some((id) => id !== me.id))
+        .slice(0, 20)
+        .map((a) => ({ album: a.album, line: `${names(a.people)} · ${timeAgo(a.latest)}` })),
+    },
+    {
+      key: "wheelups",
+      label: "wheel ups",
+      hint: "the crowd wants it again: rated by a few of you, or getting a reaction",
+      empty: "Nothing's earned one yet. It takes two curators rating a record, or a review that gets people going.",
+      items: t.wheelUps.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(1)} · ${names(a.people)}` })),
+    },
+    {
+      key: "topshelf",
+      label: "top shelf",
+      hint: "everything averaging 4.5 or more",
+      empty: "Nothing at 4.5 or above yet.",
+      items: t.topShelf.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(1)} · ${names(a.people)}` })),
+    },
   ];
+  const producers = new Map((notesData ?? []).map((n) => [n.album_id as string, (n.producers ?? []) as string[]]));
+  const picks = picksFor(me.id, groupAll.map(toRow), curatedIds, producers, heard, new Date(now).toISOString().slice(0, 10));
+
+  // Look up liner notes for a few rated records that don't have them yet, once the page has gone.
+  const missing = [...new Map(groupAll.map((r) => [r.album_id, r.albums])).values()].filter((a) => !producers.has(a.id)).slice(0, 4);
+  if (missing.length)
+    after(async () => {
+      for (const a of missing) await fetchAndSaveNotes(supabase, a).catch(() => {});
+    });
+
+  // ---- Residents: who's been most active this week.
+  const activity = new Map<string, { p: Person; n: number }>();
+  const bump = (id: string, p: Person) => activity.set(id, { p, n: (activity.get(id)?.n ?? 0) + 1 });
+  for (const r of group) if (r.created_at >= week) bump(r.user_id, r.profiles);
+  for (const r of replies) bump(r.user_id, r.profiles);
+  const residents = [...activity.values()].sort((a, b) => b.n - a.n).slice(0, 8);
+  const seenAt = me.activity_seen_at ?? "";
 
   return (
     <main className="pb-4">
       <header className="safe-top sticky top-0 z-20 bg-ink/85 backdrop-blur-xl">
         <div className="flex items-center justify-between px-5 py-3">
-          <Logo size={26} />
+          <SleeveMark height={26} />
           <div className="flex items-center gap-2">
             <Link href="/invite" className="rounded-full border border-paper/15 px-4 py-2 text-sm font-medium text-paper">
               invite
@@ -160,7 +194,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
       {curatedOnly && curatedIds.size === 0 && (
         <div className="mx-4 mt-3 rounded-2xl bg-panel p-5">
           <p className="text-[17px]">Select the curators whose taste you trust.</p>
-          <p className="mt-1 text-sm text-mute">Their posts get highlighted on home, and this view shows only them. They&apos;ll see you selected them.</p>
+          <p className="mt-1 text-sm text-mute">Their posts get highlighted in the cypher, and this view shows only them. They&apos;ll see you selected them.</p>
           <div className="mt-4 space-y-2">
             {((everyone ?? []) as { id: string; username: string; display_name: string; hue: number }[]).map((f) => (
               <div key={f.id} className="flex items-center gap-3">
@@ -175,87 +209,34 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
         </div>
       )}
 
-      {/* ---- Pulse ---- */}
       <section className="px-5 pt-2">
-        <h1 className="font-display text-[34px] leading-tight">{greeting(me.display_name)}</h1>
+        <h1 className="font-display text-[34px] leading-tight">cypher</h1>
         <p className="text-sm text-mute">
-          {curatedOnly ? "just you and your selectors, across the whole page." : "everything the curators are playing and saying. Things meant for you land in your inbox."}
+          {greeting(me.display_name)}. {curatedOnly ? "Just you and your selectors in the circle." : "Step in, everyone gets a turn."}
         </p>
-        <div className="mt-5 grid grid-cols-4 gap-3">
-          {tiles.map((t) => (
-            <div key={t.k} className="border-t border-paper pt-2">
-              <p className="font-display text-[30px] leading-none tabular-nums">{t.v}</p>
-              <p className="mt-1 text-[11px] leading-tight text-mute">{t.k}</p>
-            </div>
-          ))}
-        </div>
+      </section>
 
-        {(topRated || onARoll) && (
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {topRated && (
-              <Link href={`/album/${topRated.album.id}`} className="relative overflow-hidden rounded-2xl bg-panel p-3">
-                {topRated.album.artwork_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={topRated.album.artwork_url.replace(/\/\d+x\d+bb\./, "/300x300bb.")} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-150 object-cover opacity-15 blur-2xl" />
-                )}
-                <span className="relative block text-[11px] font-medium text-mute">top rated this month</span>
-                <span className="relative mt-2 flex items-center gap-2.5">
-                  <Cover album={topRated.album} className="w-11 shrink-0" rounded="rounded" thumb />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{topRated.album.title}</span>
-                    <span className="block text-sm text-mute">★ {(topRated.sum / topRated.rated).toFixed(1)}</span>
-                  </span>
-                </span>
+      {/* ---- Residents ---- */}
+      {residents.length > 0 && (
+        <section className="mt-5">
+          <h2 className="px-5 text-sm text-mute">residents this week</h2>
+          <div className="no-scrollbar mt-2.5 flex gap-4 overflow-x-auto px-5 pb-1">
+            {residents.map(({ p, n }) => (
+              <Link key={p.username} href={`/u/${p.username}`} className="w-[62px] shrink-0 text-center" aria-label={`${p.display_name}, ${n} posts this week`}>
+                <Avatar name={p.display_name} hue={p.hue} size={54} />
+                <span className="mt-1.5 block truncate text-[13px] leading-tight">{p.display_name.split(" ")[0]}</span>
+                {p.og && <OG on className="!ml-0" />}
               </Link>
-            )}
-            {onARoll && (
-              <Link href={`/u/${onARoll.p.username}`} className="rounded-2xl bg-panel p-3">
-                <span className="block text-[11px] font-medium text-mute">on a roll</span>
-                <span className="mt-2 flex items-center gap-2.5">
-                  <Avatar name={onARoll.p.display_name} hue={onARoll.p.hue} size={44} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{onARoll.p.display_name}</span>
-                    <span className="block text-sm text-mute">
-                      {onARoll.n} {onARoll.n === 1 ? "post" : "posts"} this week
-                    </span>
-                  </span>
-                </span>
-              </Link>
-            )}
+            ))}
           </div>
-        )}
-      </section>
-
-      {/* ---- Your crates: queued, vinyl, live ---- */}
-      <section className="mt-6 px-5">
-        <div className="grid grid-cols-3 gap-2">
-          {crates.map((c) => (
-            <Link key={c.k} href={c.k === "listen" ? "/listen" : `/listen?crate=${c.k}`} className="rounded-2xl bg-panel p-3 transition active:scale-[.98]">
-              <span className="flex h-9 items-center">
-                {c.items.length ? (
-                  c.items.slice(0, 3).map((a, i) => (
-                    <span key={a.id} className="relative h-9 w-9 overflow-hidden rounded-[3px] ring-2 ring-panel" style={{ marginLeft: i ? -14 : 0, zIndex: 3 - i }}>
-                      <Cover album={a} rounded="rounded-[3px]" thumb />
-                    </span>
-                  ))
-                ) : (
-                  <span className="h-9 w-9 rounded-[3px] border border-dashed border-line" />
-                )}
-              </span>
-              <span className="mt-2 block text-[15px] leading-tight">
-                <span className="tabular-nums">{c.items.length}</span> {c.label}
-              </span>
-              <span className="block text-xs text-mute">{c.hint}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ---- Hot threads ---- */}
       {hot.length > 0 && (
         <section className="mt-7">
           <div className="flex items-baseline justify-between px-5">
-            <h2 className="font-display text-[22px]">catch up</h2>
+            <h2 className="font-display text-[22px]">in the mix</h2>
             <span className="text-xs text-mute">busiest threads this week</span>
           </div>
           <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
@@ -297,36 +278,33 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
         </section>
       )}
 
-      {/* ---- Popular ---- */}
-      {popular.length > 1 && (
-        <section className="mt-7">
-          <h2 className="px-5 font-display text-[22px]">wheel ups</h2>
-          <div className="no-scrollbar mt-3 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
-            {popular.map((p) => (
-              <Link key={p.album.id} href={`/album/${p.album.id}`} className="w-[116px] shrink-0 snap-start">
-                <Cover album={p.album} className="shadow-lg" thumb />
-                <p className="mt-2 truncate text-sm font-semibold">{p.album.title}</p>
-                <p className="flex items-center gap-1 text-xs text-mute">
-                  <span className="flex -space-x-1.5">
-                    {[...p.by.values()].slice(0, 3).map((x) => (
-                      <span key={x.username} className="rounded-full ring-2 ring-ink">
-                        <Avatar name={x.display_name} hue={x.hue} size={16} />
-                      </span>
-                    ))}
-                  </span>
-                  {p.rated ? `★ ${(p.sum / p.rated).toFixed(1)}` : `${p.n} ratings`}
-                </p>
+      {/* ---- Picks for you ---- */}
+      {picks.length > 0 && (
+        <section className="mt-8">
+          <h2 className="px-5 font-display text-[22px]">putting you on</h2>
+          <div className="no-scrollbar mt-3 flex snap-x scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1">
+            {picks.map((p, i) => (
+              <Link key={p.album.id} href={`/album/${p.album.id}`} className="flex w-[272px] shrink-0 snap-start gap-3 rounded-3xl bg-panel p-3 transition active:scale-[.98]">
+                <Cover album={p.album} className="w-[84px] shrink-0" thumb />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  {i === 0 && <span className="text-[11px] text-mute">today&apos;s pick</span>}
+                  <span className="line-clamp-1 text-[15px] font-semibold leading-tight">{p.album.title}</span>
+                  <span className="truncate text-sm text-mute">{p.album.artist}</span>
+                  <span className="mt-auto line-clamp-2 pt-1 text-[13px] leading-snug text-paper/80">{p.reason}</span>
+                </span>
               </Link>
             ))}
           </div>
         </section>
       )}
 
+      <RecordRows rows={rowsOfRecords} />
+
       {/* ---- Feed ---- */}
-      <section className="mt-7">
+      <section className="mt-8">
         <div className="px-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-[22px]">latest</h2>
+            <h2 className="font-display text-[22px]">fresh in</h2>
             <Link
               href={`/?${new URLSearchParams({ circle, ...(onlyReviews ? {} : { show: "reviews" }) })}`}
               scroll={false}
@@ -351,7 +329,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
                   Rate an album
                 </Link>
                 <Link href="/invite" className="rounded-full bg-ink px-5 py-3 font-semibold">
-                  Invite friends
+                  Invite curators
                 </Link>
               </div>
             </div>

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { toggleListen } from "@/app/actions";
+import { useEffect, useState } from "react";
+import { useCrate, type Crate } from "./CrateProvider";
+import { Portal } from "./Portal";
 
-export type Crate = "listen" | "vinyl" | "live";
+export type { Crate };
 
 const CRATES: { k: Crate; label: string; hint: string; icon: React.ReactNode }[] = [
   {
@@ -15,7 +16,7 @@ const CRATES: { k: Crate; label: string; hint: string; icon: React.ReactNode }[]
   {
     k: "vinyl",
     label: "Add to vinyl",
-    hint: "Records you want on the shelf.",
+    hint: "Records you want to buy.",
     icon: (
       <g fill="none" stroke="currentColor" strokeWidth="1.8">
         <circle cx="12" cy="12" r="9" />
@@ -29,11 +30,22 @@ const CRATES: { k: Crate; label: string; hint: string; icon: React.ReactNode }[]
     hint: "Artists you want to see.",
     icon: <path d="M3 20h18M6 20V9l6-5 6 5v11M10 20v-5h4v5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />,
   },
+  {
+    k: "own",
+    label: "I own this on vinyl",
+    hint: "Puts it on your shelf, marked as yours.",
+    icon: (
+      <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+        <rect x="3" y="4" width="13" height="16" />
+        <path d="M16 6.5a6 6 0 010 11" />
+      </g>
+    ),
+  },
 ];
 
-function CrateIcon({ filled }: { filled: boolean }) {
+function CrateIcon({ filled, size = 22 }: { filled: boolean; size?: number }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
       <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3.5 10h17v9.5a1 1 0 01-1 1h-15a1 1 0 01-1-1z" fill={filled ? "currentColor" : "none"} />
         <path d="M6.5 10V5.5M10 10V4M13.5 10V5M17 10V6" />
@@ -44,27 +56,27 @@ function CrateIcon({ filled }: { filled: boolean }) {
 }
 
 /**
- * The crate button: opens a sheet from the bottom with three ticks
- * (listening queue, vinyl, watch live). Each tick saves straight away.
+ * The crate button: opens a sheet from the bottom with four ticks
+ * (listening queue, vinyl, watch live, own it). Each tick saves straight away.
  */
 export function SaveMenu({
   albumId,
   title,
   artist,
-  saved,
   wantVinyl = 0,
   wantLive = 0,
+  small = false,
 }: {
   albumId: string;
   title: string;
   artist: string;
-  saved: Crate[];
   wantVinyl?: number;
   wantLive?: number;
+  /** Chip-sized, to sit beside the react button. */
+  small?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [on, setOn] = useState<Crate[]>(saved);
-  const [, start] = useTransition();
+  const { on, toggle } = useCrate(albumId);
 
   useEffect(() => {
     if (!open) return;
@@ -78,13 +90,6 @@ export function SaveMenu({
     };
   }, [open]);
 
-  function toggle(k: Crate) {
-    const was = on.includes(k);
-    setOn(was ? on.filter((x) => x !== k) : [...on, k]);
-    if (!was) navigator.vibrate?.(6);
-    start(() => toggleListen(albumId, was, k));
-  }
-
   const any = on.length > 0;
   const others: Partial<Record<Crate, string>> = {
     vinyl: wantVinyl ? `${wantVinyl} ${wantVinyl === 1 ? "curator wants" : "curators want"} it too` : undefined,
@@ -97,13 +102,19 @@ export function SaveMenu({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={any ? `In your crate: ${on.join(", ")}. Change` : "Add to your crate"}
-        className={`relative flex h-14 w-14 items-center justify-center rounded-2xl transition ${any ? "bg-paper text-ink" : "bg-panel/80 text-paper backdrop-blur"}`}
+        className={
+          small
+            ? `inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-sm transition active:scale-95 ${any ? "border-paper bg-paper text-ink" : "border-dashed border-line text-mute"}`
+            : `relative flex h-14 w-14 items-center justify-center rounded-2xl transition ${any ? "bg-paper text-ink" : "bg-panel/80 text-paper backdrop-blur"}`
+        }
       >
-        <CrateIcon filled={any} />
-        {on.length > 1 && <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-coral text-[11px] text-white">{on.length}</span>}
+        <CrateIcon filled={any} size={small ? 16 : 22} />
+        {small && <span>crate</span>}
+        {!small && on.length > 1 && <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-coral text-[11px] text-white">{on.length}</span>}
       </button>
 
       {open && (
+        <Portal>
         <div className="fixed inset-0 z-50 flex items-end justify-center text-left" role="dialog" aria-modal="true" aria-label="Add to your crate">
           <button aria-label="Close" className="absolute inset-0 animate-fade bg-paper/25 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <div className="safe-bottom relative w-full max-w-xl animate-rise rounded-t-[20px] bg-panel px-5 pt-3">
@@ -152,6 +163,7 @@ export function SaveMenu({
             <div className="h-3" />
           </div>
         </div>
+        </Portal>
       )}
     </>
   );

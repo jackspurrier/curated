@@ -74,7 +74,7 @@ export function AccountSettings({ blocked, birthYear, stampPlace }: { blocked: P
         <label htmlFor="birth-year" className="flex items-center justify-between gap-4">
           <span>
             <span className="block text-[15px]">Birth year</span>
-            <span className="block text-mute">Private. Lets you filter your diary by how old you were. Never shown to anyone.</span>
+            <span className="block text-mute">Private. Lets you filter your shelf by how old you were. Never shown to anyone.</span>
           </span>
           <input
             id="birth-year"

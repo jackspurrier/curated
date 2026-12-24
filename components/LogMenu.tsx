@@ -1,5 +1,6 @@
 "use client";
 
+import { Portal } from "@/components/Portal";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Album, Log } from "@/lib/types";
@@ -101,8 +102,8 @@ export function LogMenu({ log, album, afterDelete, mine = true }: { log: Log; al
         </div>
       )}
 
-      {editing && <LogSheet album={album} existing={log} onClose={() => setEditing(false)} />}
-      {reporting && <ReportSheet what="this review" targetUser={log.user_id} logId={log.id} onClose={() => setReporting(false)} />}
+      {editing && <Portal><LogSheet album={album} existing={log} onClose={() => setEditing(false)} /></Portal>}
+      {reporting && <Portal><ReportSheet what="this review" targetUser={log.user_id} logId={log.id} onClose={() => setReporting(false)} /></Portal>}
     </div>
   );
 }

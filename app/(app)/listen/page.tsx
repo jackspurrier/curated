@@ -22,7 +22,7 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
   const me = profile!.id;
 
   const [{ data: mine }, { data: others }, { data: suggested }] = await Promise.all([
-    supabase.from("listen_list").select("album_id, kind, added_at, albums(*)").eq("user_id", me).order("added_at", { ascending: false }),
+    supabase.from("listen_list").select("album_id, kind, added_at, albums(*)").eq("user_id", me).neq("kind", "own").order("added_at", { ascending: false }),
     supabase
       .from("listen_list")
       .select("album_id, kind, added_at, albums(*), profiles!listen_list_user_id_fkey(display_name)")
@@ -33,7 +33,7 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
     crate === "listen"
       ? supabase
           .from("suggestions")
-          .select("id, note, created_at, album_id, albums(*), profiles!suggestions_from_user_fkey(display_name, hue, username)")
+          .select("id, note, created_at, album_id, albums(*), profiles!suggestions_from_user_fkey(display_name, hue, username, og)")
           .eq("to_user", me)
           .eq("status", "new")
           .order("created_at", { ascending: false })
@@ -65,8 +65,17 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
               aria-current={crate === c.k ? "page" : undefined}
               className={`border-t-2 pt-2 ${crate === c.k ? "border-paper" : "border-line text-mute"}`}
             >
-              <span className="block font-display text-[26px] leading-none tabular-nums">{counts[c.k]}</span>
-              <span className="mt-1 block text-sm">{c.label}</span>
+              <span className="flex h-10 items-center">
+                {rows.filter((r) => r.kind === c.k).slice(0, 3).map((r, i) => (
+                  <span key={r.album_id} className="relative w-10 shadow-sm" style={{ marginLeft: i ? -20 : 0, zIndex: 3 - i }}>
+                    <Cover album={r.albums} thumb />
+                  </span>
+                ))}
+                {counts[c.k] === 0 && <span className="h-10 w-10 rounded-md border border-dashed border-line" />}
+              </span>
+              <span className="mt-2 block text-sm">
+                <span className="tabular-nums">{counts[c.k]}</span> {c.label}
+              </span>
             </Link>
           ))}
         </nav>
@@ -75,7 +84,7 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
 
       {suggestions.length > 0 && (
         <section className="mt-5">
-          <h2 className="mb-3 px-5 text-sm text-mute">suggested to you</h2>
+          <h2 className="mb-3 px-5 text-sm text-mute">people are putting you on</h2>
           {suggestions.map((x) => (
             <SuggestionCard key={x.id} s={x} />
           ))}

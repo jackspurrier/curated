@@ -12,6 +12,9 @@ import { Thread } from "./Thread";
 import { LogMenu } from "@/components/LogMenu";
 import { RichText } from "@/components/Mentions";
 import { SuggestButton } from "@/components/SuggestButton";
+import { SaveMenu } from "@/components/SaveMenu";
+import { Medals } from "@/components/Medals";
+import { OG } from "@/components/OG";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +22,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const { supabase, profile } = await getMe();
   const [{ data: log }, { data: comments }] = await Promise.all([
-    supabase.from("logs").select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name))").eq("id", id).maybeSingle(),
-    supabase.from("log_comments").select("*, profiles!log_comments_user_id_fkey(username, display_name, hue), comment_reactions(user_id, emoji, profiles!comment_reactions_user_id_fkey(display_name))").eq("log_id", id).order("created_at"),
+    supabase.from("logs").select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name))").eq("id", id).maybeSingle(),
+    supabase.from("log_comments").select("*, profiles!log_comments_user_id_fkey(username, display_name, hue, og), comment_reactions(user_id, emoji, profiles!comment_reactions_user_id_fkey(display_name))").eq("log_id", id).order("created_at"),
   ]);
   if (!log || !profile) notFound();
   const l = log as FeedLog;
@@ -53,7 +56,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           <Link href={`/u/${l.profiles.username}`} className="mt-4 flex items-center gap-2.5">
             <Avatar name={l.profiles.display_name} hue={l.profiles.hue} size={36} />
             <span>
-              <span className="block font-semibold leading-tight">{l.profiles.display_name}</span>
+              <span className="block font-semibold leading-tight">
+                {l.profiles.display_name}
+                <OG on={l.profiles.og} />
+              </span>
               <span className="block text-xs text-mute">
                 {l.relisten ? "Relistened" : "Listened"} {date}
               </span>
@@ -83,17 +89,6 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             </div>
           </div>
 
-          {l.top_tracks && l.top_tracks.length > 0 && (
-            <ol className="mt-4 space-y-1 text-[15px]">
-              {l.top_tracks.map((t, i) => (
-                <li key={t} className="flex gap-2">
-                  <span className="w-4 text-mute tabular-nums">{i + 1}</span>
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-
           {l.review ? (
             <p className="mt-5 whitespace-pre-line text-[17px] leading-relaxed text-paper">
               <RichText text={l.review} />
@@ -102,10 +97,15 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             <p className="mt-5 text-mute">No written review, just a rating.</p>
           )}
 
+          <Medals tracks={l.top_tracks} className="mt-4 text-[15px]" />
+
           <div className="mt-4">
-            <Reactions logId={l.id} reactions={l.log_likes} meId={profile.id} size="lg" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Reactions logId={l.id} reactions={l.log_likes} meId={profile.id} />
+              <SaveMenu small albumId={l.album_id} title={l.albums.title} artist={l.albums.artist} />
+            </div>
             <div className="mt-3">
-              <SuggestButton album={l.albums} meId={profile.id} label={mine ? "Suggest this to a curator" : "Pass it on to a curator"} />
+              <SuggestButton album={l.albums} meId={profile.id} label="put them on" />
             </div>
           </div>
         </div>

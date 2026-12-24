@@ -6,6 +6,8 @@ import { Avatar } from "@/components/Avatar";
 import { Cover } from "@/components/Cover";
 import { LogCard } from "@/components/LogCard";
 import { Top4 } from "./Top4";
+import { Shelf, type ShelfItem } from "@/components/Shelf";
+import { OG } from "@/components/OG";
 import { CurateButton } from "@/components/CurateButton";
 import { ShareButton } from "@/components/ShareButton";
 import { PersonMenu } from "@/components/PersonMenu";
@@ -19,31 +21,32 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ username: string }>;
-  searchParams: Promise<{ tab?: string; year?: string; season?: string; place?: string; age?: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const { username } = await params;
-  const { tab = "diary", year: fYear, season: fSeason, place: fPlace, age: fAge } = await searchParams;
+  const { tab = "diary" } = await searchParams;
   const { supabase, profile: me } = await getMe();
   const { data: p } = await supabase.from("profiles").select("*").eq("username", username).maybeSingle();
   if (!p || !me) notFound();
   const person = p as Profile;
   const isMe = person.id === me.id;
 
-  const [{ data: logsData }, { data: queueData }, { data: curatedByData }, { count: curatingCount }, { count: memberCount }] = await Promise.all([
+  const [{ data: logsData }, { data: queueData }, { data: curatedByData }, { count: curatingCount }, { count: memberCount }, { data: ownData }] = await Promise.all([
     supabase
       .from("logs")
-      .select("*, profiles!logs_user_id_fkey(username, display_name, hue), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
+      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
       .eq("user_id", person.id)
       .order("listened_on", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", person.id).eq("kind", "listen").order("added_at", { ascending: false }),
     supabase
       .from("curations")
-      .select("curator, created_at, profiles!curations_curator_fkey(username, display_name, hue)")
+      .select("curator, created_at, profiles!curations_curator_fkey(username, display_name, hue, og)")
       .eq("person", person.id)
       .order("created_at", { ascending: false }),
     supabase.from("curations").select("person", { count: "exact", head: true }).eq("curator", person.id),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("listen_list").select("album_id, albums(*)").eq("user_id", person.id).eq("kind", "own").order("added_at", { ascending: false }),
   ]);
   const curatedBy = (curatedByData ?? []) as unknown as { curator: string; profiles: { username: string; display_name: string; hue: number } }[];
   const iCurate = curatedBy.some((c) => c.curator === me.id);
@@ -88,8 +91,6 @@ export default async function ProfilePage({
   const logs = (logsData ?? []) as FeedLog[];
   const queue = ((queueData ?? []) as unknown as { albums: Album }[]).map((q) => q.albums);
 
-  const year = new Date().getFullYear();
-  const thisYear = logs.filter((l) => l.listened_on.startsWith(String(year))).length;
   const rated = logs.filter((l) => l.rating != null).map((l) => Number(l.rating));
   const avg = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
   const uniqueAlbums = new Map<string, Album>();
@@ -106,47 +107,34 @@ export default async function ProfilePage({
     : { data: null };
   const birthYear: number | null = settings?.birth_year ?? null;
 
-  // Diary filters: year, season, place, and (your own profile only) how old you were.
-  const yearOf = (l: FeedLog) => Number(l.listened_on.slice(0, 4));
-  const ageOf = (l: FeedLog) => (birthYear ? yearOf(l) - birthYear : null);
-  const diary = logs.filter(
-    (l) =>
-      (!fYear || String(yearOf(l)) === fYear) &&
-      (!fSeason || l.season === fSeason) &&
-      (!fPlace || l.city === fPlace) &&
-      (!fAge || !isMe || String(ageOf(l)) === fAge)
-  );
-  const uniq = <T,>(xs: (T | null | undefined)[]) => [...new Set(xs.filter((x): x is T => x != null && x !== ""))];
-  const years = uniq(logs.map(yearOf)).sort((a, b) => b - a);
-  const seasons = (["spring", "summer", "autumn", "winter"] as const).filter((x) => logs.some((l) => l.season === x));
-  const placeCounts = new Map<string, number>();
-  for (const l of logs) if (l.city) placeCounts.set(l.city, (placeCounts.get(l.city) ?? 0) + 1);
-  const places = [...placeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c]) => c);
-  const ages = isMe && birthYear ? uniq(logs.map(ageOf)).sort((a, b) => (b as number) - (a as number)) : [];
-  const filtering = !!(fYear || fSeason || fPlace || fAge);
-  const filterHref = (key: string, value: string | null) => {
-    const p = new URLSearchParams();
-    const cur: Record<string, string | undefined> = { year: fYear, season: fSeason, place: fPlace, age: fAge };
-    cur[key] = value ?? undefined;
-    for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
-    const q = p.toString();
-    return `/u/${person.username}${q ? `?${q}` : ""}`;
-  };
+  // The shelf: every record they've rated (latest take on each), plus any they own.
+  const owned = (ownData ?? []) as unknown as { album_id: string; albums: Album }[];
+  const ownIds = new Set(owned.map((o) => o.album_id));
+  const onShelf = new Map<string, ShelfItem>();
+  for (const l of logs) if (!onShelf.has(l.album_id)) onShelf.set(l.album_id, { album: l.albums, log: l, own: ownIds.has(l.album_id) });
+  for (const o of owned) if (!onShelf.has(o.album_id)) onShelf.set(o.album_id, { album: o.albums, log: null, own: true });
+  const shelf = [...onShelf.values()];
 
   const tabs = [
-    { key: "diary", label: "diary", n: logs.length },
+    { key: "diary", label: "sessions", n: logs.length },
     { key: "loved", label: "loved", n: lovedAlbums.length },
     { key: "next", label: "queued", n: queue.length },
   ];
 
   return (
     <main>
-      <header className="safe-top px-5 pt-6">
-        <div className="flex items-center gap-4">
-          <Avatar name={person.display_name} hue={person.hue} size={68} />
+      <header className="safe-top px-5 pt-5">
+        <div className="flex items-center gap-3">
+          <Avatar name={person.display_name} hue={person.hue} size={48} />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-[34px] leading-tight">{person.display_name}</h1>
-            <p className="text-sm text-mute">@{person.username}</p>
+            <h1 className="flex items-center font-display text-[26px] leading-tight">
+              <span className="truncate">{person.display_name}</span>
+              <OG on={person.og} className="ml-1.5 !px-1 !text-[11px] !leading-[15px]" />
+            </h1>
+            <p className="truncate text-sm text-mute">
+              @{person.username}
+              {person.og && person.member_no ? ` · no. ${person.member_no} through the door` : ""}
+            </p>
           </div>
           {isMe ? (
             <Link href="/welcome?edit=1" className="rounded-full border border-paper/25 px-4 py-2 text-sm font-medium">
@@ -160,69 +148,24 @@ export default async function ProfilePage({
           )}
         </div>
         {person.bio && <p className="mt-3 text-paper/85">{person.bio}</p>}
-        <div className="-mt-1">
-          <ShareButton
-            title={`${person.display_name} on curated`}
-            text={isMe ? "My records on curated" : `${person.display_name}'s records on curated`}
-            url={`/u/${person.username}`}
-            label={isMe ? "Share my profile" : "Share profile"}
-          />
-        </div>
         {iBlocked && (
           <p className="mt-3 rounded-xl bg-panel px-4 py-3 text-sm text-mute">
             You&apos;ve blocked {person.display_name.split(" ")[0]}. You won&apos;t see their posts, and they can&apos;t reach you. Unblock from the ··· menu.
           </p>
         )}
-
-        {/* Being someone's selector is the thing to collect. */}
-        <div className="mt-5 border-t border-paper pt-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[15px]">
-              selected by{" "}
-              <span className="font-display text-[26px] tabular-nums">{curatedBy.length}</span>
-              <span className="text-mute"> of {others}</span>
-            </p>
-            <p className="text-sm text-mute">selects {curatingCount ?? 0}</p>
-          </div>
-          <div className="mt-2 flex h-1.5 gap-[3px]" aria-hidden>
-            {Array.from({ length: Math.max(others, 1) }).map((_, i) => (
-              <span key={i} className={`flex-1 ${i < curatedBy.length ? "bg-paper" : "bg-line"}`} />
-            ))}
-          </div>
-          {curatedBy.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {curatedBy.map((c) => (
-                <Link key={c.curator} href={`/u/${c.profiles.username}`} className="flex h-8 items-center gap-1.5 rounded-full border border-line pl-1 pr-3 text-sm">
-                  <Avatar name={c.profiles.display_name} hue={c.profiles.hue} size={24} />
-                  {c.profiles.display_name}
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-mute">
-              {isMe ? "No one's selected you yet. Post reviews worth following." : `No one's selected ${person.display_name.split(" ")[0]} yet.`}
-            </p>
-          )}
-        </div>
-
-        <dl className="mt-5 grid grid-cols-3 gap-2">
-          {[
-            [String(uniqueAlbums.size), "albums"],
-            [String(thisYear), `in ${year}`],
-            [avg ? avg.toFixed(1) : "–", "avg rating"],
-          ].map(([v, l]) => (
-            <div key={l} className="rounded-2xl bg-panel px-3 py-3">
-              <dt className="sr-only">{l}</dt>
-              <dd className="font-display text-3xl leading-none">{v}</dd>
-              <p className="mt-1 text-xs text-mute">{l}</p>
-            </div>
-          ))}
-        </dl>
       </header>
 
       {pendingInvites.length > 0 && <AdminInvites items={pendingInvites} />}
 
-      <section className="mt-6 px-5">
+      <div className="mt-5">
+        {shelf.length > 0 ? (
+          <Shelf items={shelf} isMe={isMe} ownerId={person.id} ownerName={person.display_name} birthYear={birthYear} />
+        ) : (
+          <Empty text={isMe ? "Your shelf is empty. Rate the last album you played and it goes up here." : "Nothing on the shelf yet."} cta={isMe} />
+        )}
+      </div>
+
+      <section className="mt-8 px-5">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-[22px]">high fidelity five</h2>
           <span className="text-sm text-mute">all-time top five</span>
@@ -256,6 +199,45 @@ export default async function ProfilePage({
         </section>
       )}
 
+      <section className="px-5 pt-2">
+        {/* Being someone's selector is the thing to collect. */}
+        <div className="mt-5 border-t border-paper pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[15px]">
+              selected by{" "}
+              <span className="font-display text-[26px] tabular-nums">{curatedBy.length}</span>
+              <span className="text-mute"> of {others}</span>
+            </p>
+            <p className="text-sm text-mute">selects {curatingCount ?? 0}</p>
+          </div>
+          <div className="mt-2 flex h-1.5 gap-[3px]" aria-hidden>
+            {Array.from({ length: Math.max(others, 1) }).map((_, i) => (
+              <span key={i} className={`flex-1 ${i < curatedBy.length ? "bg-paper" : "bg-line"}`} />
+            ))}
+          </div>
+          {curatedBy.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {curatedBy.map((c) => (
+                <Link key={c.curator} href={`/u/${c.profiles.username}`} className="flex h-8 items-center gap-1.5 rounded-full border border-line pl-1 pr-3 text-sm">
+                  <Avatar name={c.profiles.display_name} hue={c.profiles.hue} size={24} />
+                  {c.profiles.display_name}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-mute">
+              {isMe ? "No one's selected you yet. Post reviews worth following." : `No one's selected ${person.display_name.split(" ")[0]} yet.`}
+            </p>
+          )}
+        </div>
+        <ShareButton
+          title={`${person.display_name}'s shelf on curated`}
+          text={isMe ? "My record shelf on curated" : `${person.display_name}'s record shelf on curated`}
+          url={`/u/${person.username}`}
+          label={isMe ? "Share my shelf" : "Share this shelf"}
+        />
+      </section>
+
       <nav className="sticky top-0 z-10 mt-6 flex gap-1 border-b border-line bg-ink/90 px-3 backdrop-blur-xl">
         {tabs.map((t) => (
           <Link
@@ -271,51 +253,14 @@ export default async function ProfilePage({
         ))}
       </nav>
 
-      {tab === "diary" && logs.length > 1 && (years.length > 1 || seasons.length > 1 || places.length > 0 || ages.length > 0) && (
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-5 pb-1 pt-3 text-sm" aria-label="Filter diary">
-          <Link
-            href={`/u/${person.username}`}
-            scroll={false}
-            replace
-            className={`flex h-8 shrink-0 items-center rounded-full px-3 ${!filtering ? "bg-paper text-ink" : "border border-line text-mute"}`}
-          >
-            all
-          </Link>
-          {[
-            ...years.map((y) => ["year", String(y), String(y)] as const),
-            ...seasons.map((x) => ["season", x, x] as const),
-            ...places.map((c) => ["place", c, `in ${c}`] as const),
-            ...ages.map((a) => ["age", String(a), `at ${a}`] as const),
-          ].map(([k, v, label]) => {
-            const on = ({ year: fYear, season: fSeason, place: fPlace, age: fAge } as Record<string, string | undefined>)[k] === v;
-            return (
-              <Link
-                key={`${k}-${v}`}
-                href={filterHref(k, on ? null : v)}
-                scroll={false}
-                replace
-                aria-pressed={on}
-                className={`flex h-8 shrink-0 items-center rounded-full px-3 ${on ? "bg-paper text-ink" : "border border-line text-mute"}`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </div>
-      )}
-      {tab === "diary" && filtering && (
-        <p className="px-5 pt-3 text-sm text-mute">
-          {[fSeason, fYear, fPlace && `in ${fPlace}`, fAge && `when ${isMe ? "you were" : "they were"} ${fAge}`].filter(Boolean).join(" ")} ·{" "}
-          <span className="tabular-nums">{diary.length}</span> {diary.length === 1 ? "record" : "records"}
-        </p>
-      )}
+      <div className="h-3" />
       {tab === "diary" &&
         (logs.length ? (
-          diary.map((l) => <LogCard key={l.id} log={l} meId={me.id} showUser={false} />)
+          logs.map((l) => <LogCard key={l.id} log={l} meId={me.id} showUser={false} />)
         ) : (
-          <Empty text={isMe ? "Your diary is empty. Rate the last album you played." : "Nothing rated yet."} cta={isMe} />
+          <Empty text={isMe ? "No sessions yet. Rate the last album you played." : "Nothing rated yet."} cta={isMe} />
         ))}
-      {tab === "loved" && (lovedAlbums.length ? <Grid albums={lovedAlbums} /> : <Empty text="No loved albums yet. Tap the heart when you log one." />)}
+      {tab === "loved" && (lovedAlbums.length ? <Grid albums={lovedAlbums} /> : <Empty text="No loved albums yet. Tap the heart when you rate one." />)}
       {tab === "next" && (queue.length ? <Grid albums={queue} /> : <Empty text="Nothing queued. Tap the crate on any album." />)}
 
       {isMe && <AccountSettings blocked={blockedPeople} birthYear={birthYear} stampPlace={settings?.stamp_place ?? true} />}

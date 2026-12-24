@@ -7,7 +7,7 @@ import { Cover } from "./Cover";
 import { Avatar } from "./Avatar";
 import { useFriends } from "./Mentions";
 
-/** Pick friends and say why they'd like it. It lands in their inbox and their saved page. */
+/** Pick friends and say why they'd like it. It lands in their shouts and their crate. */
 export function SuggestSheet({ album, meId, onClose, preselect }: { album: Album; meId: string; onClose: () => void; preselect?: string[] }) {
   const friends = useFriends().filter((f) => f.id !== meId);
   const [to, setTo] = useState<string[]>(preselect ?? []);
@@ -40,7 +40,7 @@ export function SuggestSheet({ album, meId, onClose, preselect }: { album: Album
   const names = friends.filter((f) => to.includes(f.id)).map((f) => f.display_name.split(" ")[0]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={`Suggest ${album.title}`}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={`Put someone on to ${album.title}`}>
       <button aria-label="Close" className="absolute inset-0 animate-fade bg-paper/25 backdrop-blur-sm" onClick={onClose} />
       <div className="safe-bottom relative max-h-[92dvh] w-full max-w-xl animate-rise overflow-y-auto rounded-t-[20px] bg-panel px-5 pt-3">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
@@ -48,14 +48,14 @@ export function SuggestSheet({ album, meId, onClose, preselect }: { album: Album
         {done !== null ? (
           <div className="py-10 text-center">
             <p className="font-display text-[26px]">sent.</p>
-            <p className="mt-1 text-mute">{done ? `${names.join(", ")} will see it in their inbox.` : "They'd already had this one from you."}</p>
+            <p className="mt-1 text-mute">{done ? `${names.join(", ")} will see it in their shouts.` : "They'd already had this one from you."}</p>
           </div>
         ) : (
           <>
             <div className="flex items-center gap-3">
               <Cover album={album} className="w-14 shrink-0" thumb />
               <div className="min-w-0">
-                <p className="text-sm text-mute">suggest</p>
+                <p className="text-sm text-mute">put them on</p>
                 <p className="truncate font-display text-[20px] leading-tight">{album.title}</p>
                 <p className="truncate text-sm text-mute">{album.artist}</p>
               </div>
@@ -98,7 +98,7 @@ export function SuggestSheet({ album, meId, onClose, preselect }: { album: Album
               disabled={pending || to.length === 0}
               className="mt-4 h-14 w-full rounded-full bg-paper font-medium text-ink transition active:scale-[.98] disabled:opacity-40"
             >
-              {pending ? "Sending…" : to.length ? `Suggest to ${names.join(", ")}` : "Pick who to suggest it to"}
+              {pending ? "Sending…" : to.length ? `Put ${names.join(", ")} on` : "Pick who to put on"}
             </button>
             <div className="h-3" />
           </>
