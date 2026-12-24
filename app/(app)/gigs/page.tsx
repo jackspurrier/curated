@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 type Person = { user_id: string; status: "want" | "going" | "went"; rating: number | null; profiles: { display_name: string; hue: number } };
 type Gig = { id: string; artist: string; venue: string; city: string; on_date: string; source_id: string | null; gig_people: Person[] };
 
-export default async function Gigs() {
+export default async function Gigs({ searchParams }: { searchParams: Promise<{ add?: string }> }) {
+  const { add } = await searchParams;
   const { supabase, profile } = await getMe();
   const today = london();
   const sel = "id, artist, venue, city, on_date, source_id, gig_people(user_id, status, rating, profiles!gig_people_user_id_fkey(display_name, hue))";
@@ -56,7 +57,7 @@ export default async function Gigs() {
     <main className="pb-6">
       <PageHead title="gigs">Who&apos;s going out, and how it was.</PageHead>
       <div className="mt-4 px-5">
-        <GigButton label="Add a gig" today={today} meId={profile!.id} className="h-14 w-full rounded-full bg-paper font-medium text-ink" />
+        <GigButton label="Add a gig" startOpen={!!add} artist={add?.slice(0, 120)} today={today} meId={profile!.id} className="h-14 w-full rounded-full bg-paper font-medium text-ink" />
       </div>
       {waiting.length > 0 && (
         <ul className="mt-4 space-y-2 px-5">

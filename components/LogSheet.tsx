@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Album, Log } from "@/lib/types";
 import { saveLog, deleteLog, albumTracks, suggestTags } from "@/app/actions";
@@ -75,6 +76,8 @@ export function LogSheet({
     };
   }, [existing]);
   const [ask, setAsk] = useState<Versus>(null);
+  const [seen, setSeen] = useState(false);
+  const [more, setMore] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -110,10 +113,19 @@ export function LogSheet({
       // Same stars as something else? Ask which is better, to set the decimals.
       const same = rating ? await versus(album.id).catch(() => null) : null;
       if (same) return setAsk(same);
-      router.refresh();
-      onSaved?.();
-      onClose();
+      finish();
     });
+  }
+
+  // Marked it as great live? See if there's a night to add before closing.
+  function finish() {
+    if (!seen && tags.includes("live") && !existing?.tags?.includes("live")) {
+      setAsk(null);
+      return setSeen(true);
+    }
+    router.refresh();
+    onSaved?.();
+    onClose();
   }
 
   function remove() {
@@ -134,14 +146,22 @@ export function LogSheet({
       <div className="safe-bottom relative max-h-[92dvh] w-full max-w-xl animate-rise overflow-y-auto rounded-t-[28px] bg-panel px-5 pt-3">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
 
-        {ask ? (
+        {seen ? (
+          <div className="py-6 text-center">
+            <p className="font-display text-[26px] leading-tight">seen {album.artist} live?</p>
+            <p className="mt-1 text-mute">Add the night and keep the ticket stub on your shelf.</p>
+            <Link href={`/gigs?add=${encodeURIComponent(album.artist)}`} className="mt-6 flex h-14 items-center justify-center rounded-full bg-paper font-medium text-ink">
+              Add the gig
+            </Link>
+            <button onClick={finish} className="mt-1 h-12 w-full text-sm text-mute">
+              not yet
+            </button>
+          </div>
+        ) : ask ? (
           <ThisOrThat
             target={album.id}
             first={ask}
-            onDone={() => {
-              onSaved?.();
-              onClose();
-            }}
+            onDone={finish}
           />
         ) : (
         <>
@@ -177,34 +197,6 @@ export function LogSheet({
 
         <div className="mt-5">
           <TagPicker value={tags} onChange={setTags} suggested={suggested} />
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <button className={chip(date === today)} onClick={() => setDate(today)}>
-            Today
-          </button>
-          <button className={chip(date === yesterday)} onClick={() => setDate(yesterday)}>
-            Yesterday
-          </button>
-          <label className={`${chip(date !== today && date !== yesterday)} relative flex items-center`}>
-            {date !== today && date !== yesterday ? new Date(date + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "Pick date"}
-            <input
-              type="date"
-              value={date}
-              max={today}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
-              className="absolute inset-0 opacity-0"
-              aria-label="Date listened"
-            />
-          </label>
-          <button className={chip(relisten)} onClick={() => setRelisten(!relisten)} aria-pressed={relisten}>
-            ↻ Relisten
-          </button>
-          {place && (
-            <button className={`${chip(true)} inline-flex items-center gap-1.5`} onClick={() => setPlace(null)} aria-label={`Rated in ${place.city}. Tap to leave the place off.`}>
-              in {place.city} <span aria-hidden className="opacity-60">✕</span>
-            </button>
-          )}
         </div>
 
         <label htmlFor="review" className="sr-only">
@@ -285,6 +277,40 @@ export function LogSheet({
               </div>
             )}
           </div>
+        )}
+
+        <button onClick={() => setMore(!more)} aria-expanded={more} className="mt-1 block py-2 text-sm text-mute">
+          {[date === today ? "today" : date === yesterday ? "yesterday" : new Date(date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), place && `in ${place.city}`, relisten && "relisten"].filter(Boolean).join(" · ")}
+          {more ? " · fold away" : " · change"}
+        </button>
+        {more && (
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <button className={chip(date === today)} onClick={() => setDate(today)}>
+            Today
+          </button>
+          <button className={chip(date === yesterday)} onClick={() => setDate(yesterday)}>
+            Yesterday
+          </button>
+          <label className={`${chip(date !== today && date !== yesterday)} relative flex items-center`}>
+            {date !== today && date !== yesterday ? new Date(date + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "Pick date"}
+            <input
+              type="date"
+              value={date}
+              max={today}
+              onChange={(e) => e.target.value && setDate(e.target.value)}
+              className="absolute inset-0 opacity-0"
+              aria-label="Date listened"
+            />
+          </label>
+          <button className={chip(relisten)} onClick={() => setRelisten(!relisten)} aria-pressed={relisten}>
+            ↻ Relisten
+          </button>
+          {place && (
+            <button className={`${chip(true)} inline-flex items-center gap-1.5`} onClick={() => setPlace(null)} aria-label={`Rated in ${place.city}. Tap to leave the place off.`}>
+              in {place.city} <span aria-hidden className="opacity-60">✕</span>
+            </button>
+          )}
+        </div>
         )}
 
         {error && <p className="mt-2 text-sm text-coral">{error}</p>}

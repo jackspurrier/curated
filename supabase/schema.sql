@@ -297,3 +297,5 @@ create table if not exists public.album_notes (
 -- public.ensure_rounds() sets up the crew clash and the record of the week when the last ones run out.
 
 -- logs.tags: up to five theme ids from lib/themes.ts ("what got you?"). Migration: review_tags.
+
+-- Invite links: migration invite_links. Three each, one friend per link; joining makes the inviter a selector.

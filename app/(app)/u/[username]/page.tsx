@@ -9,6 +9,8 @@ import { Top4 } from "./Top4";
 import { Shelf, type ShelfItem } from "@/components/Shelf";
 import { GoesFor } from "@/components/GoesFor";
 import { goesFor } from "@/lib/themes";
+import { ShareCard } from "@/components/ShareCard";
+import { tasteMatch, type Match } from "@/lib/match";
 import { ShelfGame } from "@/components/ShelfGame";
 import { Stubs, type Stub } from "@/components/Stubs";
 import { OG } from "@/components/OG";
@@ -128,9 +130,12 @@ export default async function ProfilePage({
   const themes = goesFor(logs);
   const untagged = isMe ? shelf.filter((i) => i.log && !i.log.tags?.length).map((i) => ({ logId: i.log!.id, review: i.log!.review, album: i.album })) : [];
   let shared: string[] = [];
-  if (!isMe && themes.length) {
-    const { data: my } = await supabase.from("logs").select("album_id, rating, review, tags").eq("user_id", me.id).order("listened_on", { ascending: false });
-    const ours = new Set(goesFor((my ?? []) as { album_id: string; rating: number | null; review: string; tags: string[] }[], 12).map((x) => x.id));
+  let match: Match | null = null;
+  if (!isMe && logs.length) {
+    const { data: my } = await supabase.from("logs").select("album_id, rating, score, review, tags, albums(title)").eq("user_id", me.id).order("listened_on", { ascending: false });
+    const myLogs = ((my ?? []) as unknown as { album_id: string; rating: number | null; score: number | null; review: string; tags: string[]; albums: { title: string } }[]).map((l) => ({ ...l, title: l.albums.title }));
+    match = tasteMatch(myLogs, logs.map((l) => ({ ...l, tags: l.tags ?? [], title: l.albums.title })));
+    const ours = new Set(goesFor(myLogs, 12).map((x) => x.id));
     shared = themes.map((x) => x.id).filter((x) => ours.has(x));
   }
 
@@ -174,6 +179,21 @@ export default async function ProfilePage({
         )}
       </header>
 
+      {match && (
+        <section className="mx-5 mt-4 flex items-center gap-4 rounded-2xl bg-panel px-4 py-3.5">
+          <span className="font-display text-[34px] leading-none tabular-nums">{match.pct}%</span>
+          <span className="text-[15px] leading-snug">
+            taste match, from {match.shared} records you&apos;ve both rated.
+            {match.split && (
+              <span className="block text-sm text-mute">
+                You split on {match.split.title}: you {match.split.mine.toFixed(2)}, {person.display_name.split(" ")[0]} {match.split.theirs.toFixed(2)}
+              </span>
+            )}
+            {!match.split && match.agree && <span className="block text-sm text-mute">You both love {match.agree}.</span>}
+          </span>
+        </section>
+      )}
+
       <GoesFor name={person.display_name.split(" ")[0]} isMe={isMe} themes={themes} shared={shared} untagged={untagged} />
 
       {pendingInvites.length > 0 && <AdminInvites items={pendingInvites} />}
@@ -189,6 +209,12 @@ export default async function ProfilePage({
       {isMe && rated.length > 1 && (
         <div className="mt-6 px-5">
           <ShelfGame />
+        </div>
+      )}
+
+      {logs.length > 0 && (
+        <div className="mt-3 px-5">
+          <ShareCard username={person.username} isMe={isMe} />
         </div>
       )}
 

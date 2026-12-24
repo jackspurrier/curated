@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MOMENT_SHAPES } from "@/lib/feed";
 import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ const SHAPES: [string, string][] = [
   ["gig_people", "gig_id, profiles!gig_people_user_id_fkey(display_name), gigs(artist, on_date, gig_people(user_id))"],
   ["quiz_scores", "user_id, score, answers, created_at, profiles!quiz_scores_user_id_fkey(username, display_name, hue)"],
   ["quizzes", "week, questions"],
+  ["invite_links", "code, claimed_at, used, profiles!invite_links_joined_fkey(display_name)"],
+  ...MOMENT_SHAPES,
   ["similar_artists", "artist_key, artist, albums, fetched_at"],
   ["pick_skips", "album_id"],
   ["album_notes", "album_id, summary, facts, albums(*)"],

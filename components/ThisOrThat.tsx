@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { pickBetter, versus, type Versus, type VersusAlbum } from "@/app/play";
@@ -94,6 +95,9 @@ export function ThisOrThat({ target = null, first, onDone }: { target?: string |
           {done ? "that'll do" : "not now"}
         </button>
       </div>
+      <Link href={`/clash/new?a=${encodeURIComponent(pair.a.id)}&b=${encodeURIComponent(pair.b.id)}`} className="mt-1 flex h-12 items-center justify-center text-sm text-mute underline decoration-line underline-offset-4">
+        too close? let the others vote
+      </Link>
     </div>
   );
 }

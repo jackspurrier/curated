@@ -6,9 +6,9 @@ import type { MiniAlbum } from "@/lib/rounds";
 import { startClash } from "@/app/play";
 import { Cover } from "@/components/Cover";
 
-export function NewClash({ first, mine }: { first: MiniAlbum | null; mine: MiniAlbum[] }) {
+export function NewClash({ first, mine }: { first: MiniAlbum[]; mine: MiniAlbum[] }) {
   const router = useRouter();
-  const [picked, setPicked] = useState<MiniAlbum[]>(first ? [first] : []);
+  const [picked, setPicked] = useState<MiniAlbum[]>(first);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<MiniAlbum[] | null>(null);
   const [error, setError] = useState("");

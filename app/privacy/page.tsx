@@ -26,6 +26,7 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
         <li>
           Your better/worse picks and the recommendations you wave away. Only you can see these; the scores they produce are shown on your ratings.
         </li>
+        <li>Invite links: which of yours have been used, and who joined. The email a friend types in is never shown to you.</li>
         <li>What got you about a record: the words you tap when you rate. Your shelf uses these, and music words in your reviews, to show what you go for.</li>
         <li>Clash votes, record of the week posts, quiz scores, and gigs: whether you&apos;re going or went, who with (including names you type of people not on curated), and what you thought.</li>
         <li>Records you add, including any cover photo you upload.</li>

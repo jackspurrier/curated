@@ -26,7 +26,7 @@ function readRecent(): string[] {
   }
 }
 
-export function SearchClient() {
+export function SearchClient({ browse }: { browse?: React.ReactNode }) {
   const params = useSearchParams();
   const router = useRouter();
   const logMode = params.get("log") === "1";
@@ -193,6 +193,13 @@ export function SearchClient() {
 
       {!searching ? (
         <div className="px-5 pt-2">
+          <Link href="/quick" className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3.5 text-ink">
+            <span>
+              <span className="block font-medium">rate a stack</span>
+              <span className="block text-sm opacity-70">One sleeve at a time. Stars if you know it, swipe if you don&apos;t.</span>
+            </span>
+            <span aria-hidden className="font-display text-xl">→</span>
+          </Link>
           {recent.length > 0 && (
             <>
               <h2 className="text-sm text-mute">recent</h2>
@@ -205,8 +212,9 @@ export function SearchClient() {
               </div>
             </>
           )}
+          {browse}
           {!logMode && friends.length > 0 && (
-            <section className="mt-6">
+            <section className="mt-8">
               <h2 className="text-sm text-mute">people on curated</h2>
               <ul className="-mx-5 mt-1">
                 {friends.map((f) => (

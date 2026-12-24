@@ -22,7 +22,7 @@ export function WelcomeForm({
         start(async () => {
           const res = await updateProfile(form);
           if (res.error) setError(res.error);
-          else router.push(editing ? `/u/${res.username}` : "/search?log=1");
+          else router.push(editing ? `/u/${res.username}` : "/start");
         })
       }
       className="mt-8 space-y-4"
@@ -66,7 +66,7 @@ export function WelcomeForm({
       </div>
       {error && <p className="text-sm text-coral">{error}</p>}
       <button disabled={pending} className="h-14 w-full rounded-2xl bg-gold font-semibold text-ink disabled:opacity-60">
-        {pending ? "Saving…" : editing ? "Save" : "Rate my first album"}
+        {pending ? "Saving…" : editing ? "Save" : "Next: five albums you love"}
       </button>
     </form>
   );

@@ -151,8 +151,8 @@ export function GigSheet({ gig, listing, mine, tagged = [], artist = "", today, 
   );
 }
 
-export function GigButton({ label, className, ...rest }: { label: string; className: string } & Omit<React.ComponentProps<typeof GigSheet>, "onClose">) {
-  const [open, setOpen] = useState(false);
+export function GigButton({ label, className, startOpen = false, ...rest }: { label: string; className: string; startOpen?: boolean } & Omit<React.ComponentProps<typeof GigSheet>, "onClose">) {
+  const [open, setOpen] = useState(startOpen);
   return (
     <>
       <button onClick={() => setOpen(true)} className={className}>

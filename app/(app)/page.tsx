@@ -5,13 +5,13 @@ import { LogCard } from "@/components/LogCard";
 import { Cover } from "@/components/Cover";
 import { Avatar } from "@/components/Avatar";
 import { SleeveMark } from "@/components/Mark";
-import { OG } from "@/components/OG";
-import { RecordRows } from "@/components/RecordRows";
+import { MomentCard, StackCard } from "@/components/FeedExtras";
+import { moments, weave } from "@/lib/feed";
 import { PicksRow } from "@/components/PicksRow";
 import { currentRounds } from "@/lib/rounds";
 import { artistKey, fetchAndSaveSimilar } from "@/lib/similar";
-import { nice, today } from "@/lib/week";
-import { picksFor, tallies } from "@/lib/picks";
+import { monday, nice, today } from "@/lib/week";
+import { picksFor } from "@/lib/picks";
 import { fetchAndSaveNotes } from "@/lib/notes";
 import { after } from "next/server";
 import { timeAgo } from "@/lib/time";
@@ -74,7 +74,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   if (onlyReviews) feedQuery = feedQuery.neq("review", "");
   if (curatedOnly) feedQuery = feedQuery.in("user_id", [...curatedIds, me.id]);
 
-  const [{ data: feedData }, { data: groupData }, { data: weekReplies }, { data: notesData }, rounds, { data: crateData }, { data: nights }, { data: passedData }, { data: backedData }, { data: simData }, { data: nextGigs }] = await Promise.all([
+  const [{ data: feedData }, { data: groupData }, { data: weekReplies }, { data: notesData }, rounds, { data: crateData }, { data: nights }, { data: passedData }, { data: backedData }, { data: simData }, { data: nextGigs }, happened, { data: myQuiz }] = await Promise.all([
     feedQuery,
     supabase
       .from("logs")
@@ -86,17 +86,18 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     supabase.from("album_notes").select("album_id, producers").limit(2000),
     currentRounds(supabase),
     supabase.from("listen_list").select("album_id, kind, albums(id, title, artist, artwork_url, kind, year, genre)").eq("user_id", me.id),
-    supabase.from("gig_people").select("rating, gigs(artist)").eq("user_id", me.id).eq("status", "went"),
+    supabase.from("gig_people").select("status, rating, gigs(id, artist, on_date)").eq("user_id", me.id),
     supabase.from("pick_skips").select("album_id").eq("user_id", me.id),
     supabase.from("clash_votes").select("clash_id, pick, clashes(album_a, album_b)").eq("user_id", me.id),
     supabase.from("similar_artists").select("artist_key, artist, albums, fetched_at").limit(1000),
     supabase.from("gigs").select("id, artist, city, on_date, gig_people(user_id)").gte("on_date", today()).order("on_date").limit(20),
+    moments(supabase, new Date(now - 21 * 864e5).toISOString()),
+    supabase.from("quiz_scores").select("score").eq("week", monday()).eq("user_id", me.id).maybeSingle(),
   ]);
   const logs = (feedData ?? []) as FeedLog[];
   // In "curated", every section shows only you and the curators you've picked.
   const inCircle = (uid: string) => !curatedOnly || uid === me.id || curatedIds.has(uid);
   const groupAll = (groupData ?? []) as unknown as GroupRow[];
-  const group = groupAll.filter((r) => inCircle(r.user_id));
   const replies = ((weekReplies ?? []) as unknown as ReplyRow[]).filter((r) => inCircle(r.user_id));
 
   // ---- Hot threads: reviews with the most replies this week, freshest first on ties.
@@ -144,38 +145,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     album: r.albums,
     buzz: r.log_likes.filter((l) => l.user_id !== r.user_id).length + (r.log_comments[0]?.count ?? 0),
   });
-  const t = tallies(group.map(toRow), now);
   const heard = new Set((mineData ?? []).map((r) => r.album_id as string));
-  const names = (p: Map<string, string>) => {
-    const n = [...p.values()].map((x) => x.split(" ")[0]);
-    return n.length > 2 ? `${n[0]}, ${n[1]} +${n.length - 2}` : n.join(" & ");
-  };
-  const rowsOfRecords = [
-    {
-      key: "spinning",
-      label: "now spinning",
-      hint: "what other curators are playing that you haven't rated",
-      empty: "You've rated everything the others are playing.",
-      items: t.recent
-        .filter((a) => !heard.has(a.album.id) && [...a.people.keys()].some((id) => id !== me.id))
-        .slice(0, 20)
-        .map((a) => ({ album: a.album, line: `${names(a.people)} · ${timeAgo(a.latest)}` })),
-    },
-    {
-      key: "wheelups",
-      label: "wheel ups",
-      hint: "the crowd wants it again: rated by a few of you, or getting a reaction",
-      empty: "Nothing's earned one yet. It takes two curators rating a record, or a review that gets people going.",
-      items: t.wheelUps.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(2)} · ${names(a.people)}` })),
-    },
-    {
-      key: "topshelf",
-      label: "top shelf",
-      hint: "everything averaging 4.5 or more",
-      empty: "Nothing at 4.5 or above yet.",
-      items: t.topShelf.map((a) => ({ album: a.album, line: `★ ${t.avg(a).toFixed(2)} · ${names(a.people)}` })),
-    },
-  ];
   const producers = new Map((notesData ?? []).map((n) => [n.album_id as string, (n.producers ?? []) as string[]]));
   const crate = (crateData ?? []) as unknown as { album_id: string; kind: string; albums: Album }[];
   const votes = (backedData ?? []) as unknown as { clash_id: string; pick: "a" | "b"; clashes: { album_a: string; album_b: string } }[];
@@ -189,6 +159,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
         .map((r) => r.albums.artist)
     ),
   ].slice(0, 8);
+  const myGigs = (nights ?? []) as unknown as { status: string; rating: number | null; gigs: { id: string; artist: string; on_date: string } }[];
   const picks = picksFor(me.id, groupAll.map(toRow), {
     selectors: curatedIds,
     producers,
@@ -196,7 +167,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     passed: new Set((passedData ?? []).map((r) => r.album_id as string)),
     owned: crate.filter((c) => c.kind === "own").map((c) => c.albums),
     wantLive: crate.filter((c) => c.kind === "live").map((c) => c.albums),
-    gigs: ((nights ?? []) as unknown as { rating: number | null; gigs: { artist: string } }[]).map((g) => ({ artist: g.gigs.artist, rating: g.rating == null ? null : Number(g.rating) })),
+    gigs: myGigs.filter((g) => g.status === "went").map((g) => ({ artist: g.gigs.artist, rating: g.rating == null ? null : Number(g.rating) })),
     backed: new Set(votes.map((v) => (v.pick === "a" ? v.clashes.album_a : v.clashes.album_b))),
     similar: loves.map((a) => similar.get(artistKey(a))).filter((x) => x !== undefined),
     today: today(),
@@ -216,12 +187,33 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   const gigsSoon = ((nextGigs ?? []) as unknown as { id: string; artist: string; city: string; on_date: string; gig_people: { user_id: string }[] }[]).filter((g) => g.gig_people.length);
   const votedCrew = !!rounds.clash && votes.some((v) => v.clash_id === rounds.clash!.id);
 
-  // ---- Residents: who's been most active this week.
-  const activity = new Map<string, { p: Person; n: number }>();
-  const bump = (id: string, p: Person) => activity.set(id, { p, n: (activity.get(id)?.n ?? 0) + 1 });
-  for (const r of group) if (r.created_at >= week) bump(r.user_id, r.profiles);
-  for (const r of replies) bump(r.user_id, r.profiles);
-  const residents = [...activity.values()].sort((a, b) => b.n - a.n).slice(0, 8);
+  const feed = weave(logs, onlyReviews ? [] : happened.filter((m) => !m.user_id || inCircle(m.user_id)));
+
+  // ---- Your turn: the first of these that's still waiting for you.
+  const { weekly, clash } = rounds;
+  const onNow = !!weekly && weekly.week <= today();
+  const ratedWeekly = !!weekly && heard.has(weekly.album_id);
+  const owed = myGigs.find((g) => g.status === "going" && g.gigs.on_date < today());
+  const turn: { title: string; go: string; href: string; albums: { id: string; title: string; artist: string; artwork_url: string | null }[] } =
+    heard.size < 5
+      ? { title: heard.size ? "Your shelf could use a few more." : "Your shelf's empty.", go: "Tap albums you love", href: "/start", albums: [] }
+      : owed
+        ? { title: `How was ${owed.gigs.artist}?`, go: "Rate the night", href: `/gigs/${owed.gigs.id}`, albums: [] }
+        : clash && !votedCrew
+          ? { title: `${clash.a.title} or ${clash.b.title}?`, go: "Pick a side", href: `/clash/${clash.id}`, albums: [clash.a, clash.b] }
+          : !myQuiz
+            ? { title: "This week's quiz is waiting.", go: "Have a go", href: "/quiz", albums: [] }
+            : onNow && !ratedWeekly
+              ? { title: `Everyone's playing ${weekly.albums.title}.`, go: "Play it, then rate it", href: "/week", albums: [weekly.albums] }
+              : picks[0]
+                ? { title: `Heard ${picks[0].album.title}?`, go: picks[0].reason, href: `/album/${picks[0].album.id}`, albums: [picks[0].album] }
+                : { title: "Rate a stack.", go: "One sleeve at a time", href: "/quick", albums: [] };
+  const tiles = [
+    { name: "record of the week", href: "/week", line: weekly?.albums.title ?? "Coming soon", sub: !weekly ? "" : !onNow ? `from ${nice(weekly.week, { weekday: "long" })}` : weekly.profiles ? `off ${weekly.profiles.display_name.split(" ")[0]}'s shelf` : weekly.albums.artist, done: onNow && ratedWeekly },
+    { name: "clash", href: clash ? `/clash/${clash.id}` : "/clash", line: clash ? `${clash.a.title} v ${clash.b.title}` : "Start your own", sub: votedCrew ? "see the score" : clash ? "pick a side" : "two records, one winner", done: votedCrew },
+    { name: "quiz", href: "/quiz", line: myQuiz ? `You got ${myQuiz.score}` : "How well do you know the crew's records?", sub: myQuiz ? "see the table" : "new every Monday", done: !!myQuiz },
+    { name: "gigs", href: "/gigs", line: gigsSoon[0]?.artist ?? "Been to anything good?", sub: gigsSoon[0] ? `${nice(gigsSoon[0].on_date, { day: "numeric", month: "short" })} · ${gigsSoon[0].gig_people.length} in` : "add a night out", done: false },
+  ];
   const seenAt = me.activity_seen_at ?? "";
 
   return (
@@ -265,63 +257,42 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
         </p>
       </section>
 
-      {/* ---- Residents ---- */}
-      {residents.length > 0 && (
-        <section className="mt-5">
-          <h2 className="px-5 text-sm text-mute">residents this week</h2>
-          <div className="no-scrollbar mt-2.5 flex gap-4 overflow-x-auto px-5 pb-1">
-            {residents.map(({ p, n }) => (
-              <Link key={p.username} href={`/u/${p.username}`} className="w-[62px] shrink-0 text-center" aria-label={`${p.display_name}, ${n} posts this week`}>
-                <Avatar name={p.display_name} hue={p.hue} size={54} />
-                <span className="mt-1.5 block truncate text-[13px] leading-tight">{p.display_name.split(" ")[0]}</span>
-                {p.og && <OG on className="!ml-0" />}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ---- What's on ---- */}
-      <section className="mt-6" aria-label="What's on">
-        <div className="no-scrollbar flex snap-x scroll-pl-5 gap-3 overflow-x-auto px-5 pb-1">
-          {rounds.weekly && (
-            <Link href="/week" className="flex w-[232px] shrink-0 snap-start gap-3 rounded-3xl bg-panel p-3">
-              <Cover album={rounds.weekly.albums} className="w-[72px] shrink-0 self-start" thumb />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] text-mute">record of the week</span>
-                <span className="line-clamp-2 block font-medium leading-tight">{rounds.weekly.albums.title}</span>
-                <span className="block truncate text-sm text-mute">{rounds.weekly.profiles ? `off ${rounds.weekly.profiles.display_name.split(" ")[0]}'s shelf` : rounds.weekly.albums.artist}</span>
-              </span>
-            </Link>
-          )}
-          {rounds.clash && (
-            <Link href={`/clash/${rounds.clash.id}`} className="flex w-[262px] shrink-0 snap-start gap-3 rounded-3xl bg-panel p-3">
-              <span className="relative h-[72px] w-[104px] shrink-0">
-                <Cover album={rounds.clash.a} className="!absolute left-0 top-0 w-[60px] shadow-md" thumb />
-                <Cover album={rounds.clash.b} className="!absolute bottom-0 right-0 w-[60px] shadow-md" thumb />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] text-mute">clash</span>
-                <span className="line-clamp-2 block text-[15px] font-medium leading-tight">
-                  {rounds.clash.a.title} v {rounds.clash.b.title}
-                </span>
-                <span className="block text-sm text-mute">{votedCrew ? "see the score" : "pick a side"}</span>
-              </span>
-            </Link>
-          )}
-          <Link href="/quiz" className="w-[160px] shrink-0 snap-start rounded-3xl bg-panel p-3.5">
-            <span className="block text-[13px] text-mute">quiz</span>
-            <span className="block font-medium leading-tight">How well do you know the crew&apos;s records?</span>
-          </Link>
-          <Link href="/gigs" className="w-[180px] shrink-0 snap-start rounded-3xl bg-panel p-3.5">
-            <span className="block text-[13px] text-mute">gigs</span>
-            <span className="line-clamp-2 block font-medium leading-tight">{gigsSoon[0] ? gigsSoon[0].artist : "Been to anything good?"}</span>
-            <span className="block truncate text-sm text-mute">
-              {gigsSoon[0] ? `${nice(gigsSoon[0].on_date, { day: "numeric", month: "short" })} · ${gigsSoon[0].gig_people.length} in` : "add a night out"}
+      {/* ---- Your turn: the next thing you haven't done ---- */}
+      <section className="mt-4 px-4">
+        <Link href={turn.href} className="flex items-center gap-4 rounded-3xl bg-paper p-4 text-ink transition active:scale-[.99]">
+          {turn.albums.length > 0 && (
+            <span className="relative h-[92px] shrink-0" style={{ width: turn.albums.length > 1 ? 124 : 92 }}>
+              <Cover album={turn.albums[0]} className={turn.albums.length > 1 ? "!absolute left-0 top-0 w-[76px]" : "w-[92px]"} thumb />
+              {turn.albums[1] && <Cover album={turn.albums[1]} className="!absolute bottom-0 right-0 w-[76px]" thumb />}
             </span>
-          </Link>
-        </div>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm opacity-70">your turn</span>
+            <span className="mt-0.5 block font-display text-[22px] leading-[1.12]">{turn.title}</span>
+            <span className="mt-1.5 block text-[15px] underline decoration-ink/40 underline-offset-4">{turn.go}</span>
+          </span>
+        </Link>
       </section>
+
+      {/* ---- This week: always here, ticked off as you go ---- */}
+      <section className="mt-3 grid grid-cols-2 gap-2.5 px-4" aria-label="This week">
+        {tiles.map((x) => (
+          <Link key={x.href} href={x.href} className="flex min-h-[92px] flex-col rounded-3xl bg-panel p-3.5">
+            <span className="flex items-center justify-between text-sm text-mute">
+              {x.name}
+              {x.done && (
+                <span className="text-paper" aria-label="done">
+                  ✓
+                </span>
+              )}
+            </span>
+            <span className="mt-1 line-clamp-2 text-[15px] font-medium leading-tight">{x.line}</span>
+            <span className="mt-auto truncate pt-1 text-sm text-mute">{x.sub}</span>
+          </Link>
+        ))}
+      </section>
+
+      <PicksRow picks={picks.map(({ album, reason }) => ({ album, reason }))} />
 
       {/* ---- Hot threads ---- */}
       {hot.length > 0 && (
@@ -369,10 +340,6 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
         </section>
       )}
 
-      <PicksRow picks={picks.map(({ album, reason }) => ({ album, reason }))} />
-
-      <RecordRows rows={rowsOfRecords} />
-
       {/* ---- Feed ---- */}
       <section className="mt-8">
         <div className="px-5">
@@ -407,7 +374,15 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
               </div>
             </div>
           ) : (
-            logs.map((l) => <LogCard key={l.id} log={l} meId={me.id} curated={curatedIds.has(l.user_id)} />)
+            feed.map((f) =>
+              f.kind === "log" ? (
+                <LogCard key={f.log.id} log={f.log} meId={me.id} curated={curatedIds.has(f.log.user_id)} />
+              ) : f.kind === "stack" ? (
+                <StackCard key={f.logs[0].id} logs={f.logs} />
+              ) : (
+                <MomentCard key={f.moment.key} m={f.moment} />
+              )
+            )
           )}
         </div>
       </section>
