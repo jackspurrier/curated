@@ -6,7 +6,7 @@ import { PAGES } from "@/lib/wall";
 
 const key = (a: Album) => `${a.artist}|${a.title}`.toLowerCase();
 
-/** The crew's records first, then the chart and the classics, a page at a time, without repeats. */
+/** The crew's records first, then the classics and the chart, a page at a time, without repeats. */
 export function useWall(first: Album[], hide: string[] = []) {
   const [albums, setAlbums] = useState<Album[]>(first);
   const [loading, setLoading] = useState(false);
@@ -19,7 +19,7 @@ export function useWall(first: Album[], hide: string[] = []) {
     setLoading(true);
     const p = page.current++;
     try {
-      const got = ((await (await fetch(`/api/wall?p=${p}`)).json()).albums ?? []) as Album[];
+      const got = ((await (await fetch(`/api/wall?v=2&p=${p}`)).json()).albums ?? []) as Album[];
       setAlbums((cur) => {
         const have = new Set(cur.flatMap((a) => [a.id, key(a)]));
         return [...cur, ...got.filter((a) => !have.has(a.id) && !have.has(key(a)) && !hidden.current.has(a.id))];
