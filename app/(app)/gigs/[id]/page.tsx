@@ -20,7 +20,7 @@ export default async function GigPage({ params }: { params: Promise<{ id: string
   const { supabase, profile } = await getMe();
   const [{ data: g }, { data: p }, { data: everyone }] = await Promise.all([
     supabase.from("gigs").select("id, artist, venue, city, on_date, url").eq("id", id).maybeSingle(),
-    supabase.from("gig_people").select("user_id, status, rating, review, best_song, with_users, profiles!gig_people_user_id_fkey(username, display_name, hue, og)").eq("gig_id", id).order("updated_at"),
+    supabase.from("gig_people").select("user_id, status, rating, review, best_song, with_users, with_names, profiles!gig_people_user_id_fkey(username, display_name, hue, og)").eq("gig_id", id).order("updated_at"),
     supabase.from("profiles").select("id, display_name"),
   ]);
   if (!g) notFound();
@@ -29,17 +29,24 @@ export default async function GigPage({ params }: { params: Promise<{ id: string
   const today = london();
   const past = g.on_date <= today;
   const mine = rows.find((r) => r.user_id === profile!.id) ?? null;
+  const taggedBy = mine ? [] : rows.filter((r) => r.with_users.includes(profile!.id));
   const name = new Map((everyone ?? []).map((x) => [x.id as string, (x.display_name as string).split(" ")[0]]));
   return (
     <main className="pb-6">
       <PageHead title={g.artist}>
         {[g.venue, g.city].filter(Boolean).join(", ")} · {nice(g.on_date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
       </PageHead>
+      {taggedBy.length > 0 && (
+        <p className="mx-5 mt-4 rounded-2xl bg-panel px-4 py-3 text-[15px]">
+          {taggedBy.map((r) => r.profiles.display_name.split(" ")[0]).join(" and ")} {past ? "says you were there. Add your side of the night." : "says you're coming. Are you in?"}
+        </p>
+      )}
       <div className="mt-5 flex gap-2 px-5">
         <GigButton
           label={mine ? (past ? (mine.status === "went" ? "Edit my night" : "How was it?") : "Change my plans") : past ? "I was there" : "I'm in"}
           gig={g}
           mine={mine}
+          tagged={taggedBy.map((r) => r.user_id)}
           today={today}
           meId={profile!.id}
           className="h-14 flex-1 rounded-full bg-paper font-medium text-ink"
@@ -52,7 +59,7 @@ export default async function GigPage({ params }: { params: Promise<{ id: string
       </div>
       <ul className="mt-6 space-y-2.5 px-4">
         {rows.map((r) => {
-          const crew = r.with_users.map((u) => name.get(u)).filter(Boolean);
+          const crew = [...r.with_users.map((u) => name.get(u)).filter(Boolean), ...r.with_names];
           return (
             <li key={r.user_id} className="rounded-3xl bg-panel p-4">
               <div className="flex items-center gap-2.5">

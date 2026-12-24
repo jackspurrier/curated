@@ -26,7 +26,7 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
         <li>
           Your better/worse picks and the recommendations you wave away. Only you can see these; the scores they produce are shown on your ratings.
         </li>
-        <li>Clash votes, record of the week posts, quiz scores, and gigs: whether you&apos;re going or went, who with, and what you thought.</li>
+        <li>Clash votes, record of the week posts, quiz scores, and gigs: whether you&apos;re going or went, who with (including names you type of people not on curated), and what you thought.</li>
         <li>Records you add, including any cover photo you upload.</li>
         <li>
           Where and when you rated something: the date, the season, and your city, worked out roughly from your internet connection (never GPS). The city is shown on

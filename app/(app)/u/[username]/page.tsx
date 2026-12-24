@@ -49,9 +49,13 @@ export default async function ProfilePage({
     supabase.from("curations").select("person", { count: "exact", head: true }).eq("curator", person.id),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase.from("listen_list").select("album_id, albums(*)").eq("user_id", person.id).eq("kind", "own").order("added_at", { ascending: false }),
-    supabase.from("gig_people").select("status, rating, review, best_song, gigs(id, artist, venue, city, on_date)").eq("user_id", person.id).in("status", ["went", "going"]).limit(200),
+    supabase.from("gig_people").select("status, rating, review, best_song, with_users, with_names, gigs(id, artist, venue, city, on_date)").eq("user_id", person.id).in("status", ["went", "going"]).limit(200),
   ]);
-  const stubs = ((gigData ?? []) as unknown as Stub[]).sort((a, b) => b.gigs.on_date.localeCompare(a.gigs.on_date));
+  const nights = (gigData ?? []) as unknown as (Stub & { with_users: string[]; with_names: string[] })[];
+  const tagged = [...new Set(nights.flatMap((g) => g.with_users))];
+  const { data: company } = tagged.length ? await supabase.from("profiles").select("id, display_name").in("id", tagged) : { data: [] };
+  const firstName = new Map((company ?? []).map((c) => [c.id as string, (c.display_name as string).split(" ")[0]]));
+  const stubs: Stub[] = nights.map((g) => ({ ...g, company: [...g.with_users.map((u) => firstName.get(u)).filter((n) => n !== undefined), ...g.with_names] })).sort((a, b) => b.gigs.on_date.localeCompare(a.gigs.on_date));
   const curatedBy = (curatedByData ?? []) as unknown as { curator: string; profiles: { username: string; display_name: string; hue: number } }[];
   const iCurate = curatedBy.some((c) => c.curator === me.id);
   // Blocks: whether I've blocked this person, and (on my own profile) everyone I've blocked.

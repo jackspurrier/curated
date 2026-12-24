@@ -156,6 +156,8 @@ export type GigInput = {
   review?: string;
   bestSong?: string;
   withUsers?: string[];
+  /** People who aren't on curated. */
+  withNames?: string[];
   source?: { id: string; url: string | null };
 };
 
@@ -197,6 +199,7 @@ export async function saveGig(g: GigInput) {
       review: went ? (g.review ?? "").trim().slice(0, 2000) : "",
       best_song: went ? (g.bestSong ?? "").trim().slice(0, 120) : "",
       with_users: (g.withUsers ?? []).filter((x) => x !== me).slice(0, 12),
+      with_names: [...new Set((g.withNames ?? []).map((x) => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 12),
       updated_at: new Date().toISOString(),
     },
     { onConflict: "gig_id,user_id" }

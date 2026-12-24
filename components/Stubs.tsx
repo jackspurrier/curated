@@ -2,7 +2,7 @@ import Link from "next/link";
 import { nice } from "@/lib/week";
 import { Stars } from "./Stars";
 
-export type Stub = { status: "went" | "going" | "want"; rating: number | null; review: string; best_song: string; gigs: { id: string; artist: string; venue: string; city: string; on_date: string } };
+export type Stub = { status: "went" | "going" | "want"; rating: number | null; review: string; best_song: string; company?: string[]; gigs: { id: string; artist: string; venue: string; city: string; on_date: string } };
 
 /** Nights out, kept as ticket stubs. */
 export function Stubs({ rows, isMe }: { rows: Stub[]; isMe: boolean }) {
@@ -24,6 +24,7 @@ export function Stubs({ rows, isMe }: { rows: Stub[]; isMe: boolean }) {
               <span className="min-w-0 flex-1 p-3.5">
                 <span className="block truncate font-display text-[19px] leading-tight">{r.gigs.artist}</span>
                 <span className="mt-0.5 block truncate text-sm text-mute">{[r.gigs.venue, r.gigs.city].filter(Boolean).join(", ")}</span>
+                {!!r.company?.length && <span className="block truncate text-sm text-mute">with {r.company.join(", ")}</span>}
                 <span className="mt-3 block h-4">{r.status === "going" ? <span className="text-sm">going</span> : <Stars value={r.rating ? Number(r.rating) : null} size={14} />}</span>
               </span>
               <span className="flex w-[58px] shrink-0 flex-col items-center justify-center border-l-2 border-dashed border-ink text-center">

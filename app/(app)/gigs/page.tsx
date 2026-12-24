@@ -16,10 +16,15 @@ export default async function Gigs() {
   const { supabase, profile } = await getMe();
   const today = london();
   const sel = "id, artist, venue, city, on_date, source_id, gig_people(user_id, status, rating, profiles!gig_people_user_id_fkey(display_name, hue))";
-  const [{ data: up }, { data: gone }] = await Promise.all([
+  const [{ data: up }, { data: gone }, { data: tags }] = await Promise.all([
     supabase.from("gigs").select(sel).gte("on_date", today).order("on_date").limit(60),
     supabase.from("gigs").select(sel).lt("on_date", today).order("on_date", { ascending: false }).limit(60),
+    supabase.from("gig_people").select("gig_id, profiles!gig_people_user_id_fkey(display_name), gigs(artist, on_date, gig_people(user_id))").contains("with_users", [profile!.id]).limit(50),
   ]);
+  // Nights someone's tagged you in that you haven't added yourself.
+  const waiting = [...new Map(((tags ?? []) as unknown as { gig_id: string; profiles: { display_name: string }; gigs: { artist: string; on_date: string; gig_people: { user_id: string }[] } }[]).map((t) => [t.gig_id, t])).values()].filter(
+    (t) => !t.gigs.gig_people.some((p) => p.user_id === profile!.id)
+  );
   const live = (x: unknown) => ((x ?? []) as Gig[]).filter((g) => g.gig_people.length);
   const [next, been] = [live(up), live(gone)];
   const row = (g: Gig, past: boolean) => {
@@ -53,6 +58,20 @@ export default async function Gigs() {
       <div className="mt-4 px-5">
         <GigButton label="Add a gig" today={today} meId={profile!.id} className="h-14 w-full rounded-full bg-paper font-medium text-ink" />
       </div>
+      {waiting.length > 0 && (
+        <ul className="mt-4 space-y-2 px-5">
+          {waiting.map((t) => (
+            <li key={t.gig_id}>
+              <Link href={`/gigs/${t.gig_id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-panel px-4 py-3.5 text-[15px]">
+                <span>
+                  {t.profiles.display_name.split(" ")[0]} says you {t.gigs.on_date <= today ? "were at" : "are going to"} <b className="font-medium">{t.gigs.artist}</b>
+                </span>
+                <span aria-hidden>→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <section className="mt-7">
         <h2 className="px-5 font-display text-[22px]">coming up</h2>
         {next.length ? <ul className="mt-1 divide-y divide-line">{next.map((g) => row(g, false))}</ul> : <p className="px-5 text-sm text-mute">No one&apos;s got anything in the diary. Be first.</p>}

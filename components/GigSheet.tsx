@@ -8,13 +8,13 @@ import { StarInput } from "./Stars";
 import { useFriends } from "./Mentions";
 import { Avatar } from "./Avatar";
 
-export type MyGig = { status: "want" | "going" | "went"; rating: number | null; review: string; best_song: string; with_users: string[] };
+export type MyGig = { status: "want" | "going" | "went"; rating: number | null; review: string; best_song: string; with_users: string[]; with_names: string[] };
 type Known = { id: string; artist: string; venue: string; city: string; on_date: string };
 
 const field = "h-12 w-full rounded-2xl border border-line bg-ink px-4 focus:border-paper focus:outline-none";
 
 /** Add a gig, say you're going, or rate the night afterwards. */
-export function GigSheet({ gig, listing, mine, artist = "", today, meId, onClose }: { gig?: Known; listing?: Listing; mine?: MyGig | null; artist?: string; today: string; meId: string; onClose: () => void }) {
+export function GigSheet({ gig, listing, mine, tagged = [], artist = "", today, meId, onClose }: { gig?: Known; listing?: Listing; mine?: MyGig | null; tagged?: string[]; artist?: string; today: string; meId: string; onClose: () => void }) {
   const router = useRouter();
   const known = gig ?? (listing ? { id: "", artist: listing.artist, venue: listing.venue, city: listing.city, on_date: listing.date } : null);
   const [f, setF] = useState({ artist: known?.artist ?? artist, venue: known?.venue ?? "", city: known?.city ?? "", date: known?.on_date ?? "" });
@@ -23,7 +23,14 @@ export function GigSheet({ gig, listing, mine, artist = "", today, meId, onClose
   const [rating, setRating] = useState<number | null>(mine?.rating ? Number(mine.rating) : null);
   const [song, setSong] = useState(mine?.best_song ?? "");
   const [review, setReview] = useState(mine?.review ?? "");
-  const [crew, setCrew] = useState<string[]>(mine?.with_users ?? []);
+  const [crew, setCrew] = useState<string[]>(mine?.with_users ?? tagged);
+  const [guests, setGuests] = useState<string[]>(mine?.with_names ?? []);
+  const [guest, setGuest] = useState("");
+  function addGuest() {
+    const n = guest.trim();
+    if (n && !guests.includes(n) && guests.length < 12) setGuests([...guests, n]);
+    setGuest("");
+  }
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   const friends = useFriends().filter((x) => x.id !== meId);
@@ -39,6 +46,8 @@ export function GigSheet({ gig, listing, mine, artist = "", today, meId, onClose
         review,
         bestSong: song,
         withUsers: crew,
+        // Counts a name still sitting in the box.
+        withNames: guest.trim() ? [...guests, guest.trim()] : guests,
         source: listing ? { id: listing.id, url: listing.url } : undefined,
       });
       if ("error" in r && r.error) return setError(r.error);
@@ -83,9 +92,9 @@ export function GigSheet({ gig, listing, mine, artist = "", today, meId, onClose
         </div>
       ))}
 
-      {f.date && friends.length > 0 && (
-        <div className="mt-4">
-          <p className="text-sm text-mute">{past ? "who were you with?" : "who with?"}</p>
+      <div className="mt-4">
+        <p className="text-sm text-mute">{past ? "who were you with?" : "who with?"}</p>
+        {friends.length > 0 && (
           <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto">
             {friends.map((x) => {
               const on = crew.includes(x.id);
@@ -97,8 +106,33 @@ export function GigSheet({ gig, listing, mine, artist = "", today, meId, onClose
               );
             })}
           </div>
+        )}
+        {guests.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {guests.map((g) => (
+              <button key={g} onClick={() => setGuests(guests.filter((x) => x !== g))} aria-label={`Remove ${g}`} className="h-10 rounded-full bg-paper px-3.5 text-sm text-ink">
+                {g} <span aria-hidden className="opacity-60">✕</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="mt-2 flex gap-2">
+          <input
+            aria-label="Someone not on curated"
+            placeholder="Someone not on curated"
+            value={guest}
+            maxLength={40}
+            onChange={(e) => setGuest(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault(), addGuest();
+            }}
+            className={`${field} min-w-0 flex-1`}
+          />
+          <button onClick={addGuest} disabled={!guest.trim()} className="h-12 shrink-0 rounded-full border border-line px-5 text-sm disabled:opacity-40">
+            add
+          </button>
         </div>
-      )}
+      </div>
 
       {error && <p className="mt-3 text-sm text-coral">{error}</p>}
       <button onClick={save} disabled={busy} className="mt-5 h-14 w-full rounded-full bg-paper font-medium text-ink disabled:opacity-60">
