@@ -80,7 +80,7 @@ export function Thread({
                 <Link href={`/u/${c.profiles.username}`} className="font-semibold">
                   {c.profiles.display_name}
                 </Link>
-                <OG on={c.profiles.og} />
+                <OG on={c.profiles.og} resident={c.profiles.resident} vip={c.profiles.vip} />
                 <span className="text-mute"> · {timeAgo(c.created_at)}</span>
               </p>
               <p className="mt-0.5 whitespace-pre-line text-[15px] leading-snug text-paper/90">

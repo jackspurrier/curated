@@ -3,7 +3,7 @@ import type { Album } from "./types";
 import { tallies } from "./picks";
 import { timeAgo } from "./time";
 
-type Person = { username: string; display_name: string; hue: number; og?: boolean };
+type Person = { username: string; display_name: string; hue: number; og?: boolean; resident?: boolean; vip?: boolean; };
 type Row = { user_id: string; album_id: string; rating: number | null; score: number | null; review: string; created_at: string; albums: Album; profiles: Person; log_likes: { user_id: string }[]; log_comments: { count: number }[] };
 
 /** What the crew's playing, for the dig page: the record rows and who's been most active. */
@@ -12,7 +12,7 @@ export async function spinning(supabase: SupabaseClient, me: string) {
   const [{ data }, { data: mine }] = await Promise.all([
     supabase
       .from("logs")
-      .select("user_id, album_id, rating, score, review, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), profiles!logs_user_id_fkey(username, display_name, hue, og)")
+      .select("user_id, album_id, rating, score, review, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip)")
       .gte("created_at", new Date(now - 90 * 864e5).toISOString())
       .order("created_at", { ascending: false })
       .limit(600),

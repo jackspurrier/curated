@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "./Avatar";
 import { OG } from "./OG";
 
-export type Friend = { id: string; username: string; display_name: string; hue: number; og?: boolean };
+export type Friend = { id: string; username: string; display_name: string; hue: number; og?: boolean; resident?: boolean; vip?: boolean; };
 
 let cache: Promise<Friend[]> | null = null;
 
@@ -14,7 +14,7 @@ let cache: Promise<Friend[]> | null = null;
 export function useFriends() {
   const [friends, setFriends] = useState<Friend[]>([]);
   useEffect(() => {
-    cache ??= Promise.resolve(createClient().from("profiles").select("id, username, display_name, hue, og").order("display_name"))
+    cache ??= Promise.resolve(createClient().from("profiles").select("id, username, display_name, hue, og, resident, vip").order("display_name"))
       .then(({ data }) => (data ?? []) as Friend[])
       .catch(() => {
         cache = null;
@@ -123,7 +123,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement | HTMLInputElement, P
                 <Avatar name={f.display_name} hue={f.hue} size={28} />
                 <span className="min-w-0 flex-1 truncate text-[15px]">
                   {f.display_name}
-                  <OG on={f.og} />
+                  <OG on={f.og} resident={f.resident} vip={f.vip} />
                 </span>
                 <span className="text-sm text-mute">@{f.username}</span>
               </button>

@@ -16,7 +16,7 @@ async function Spinning() {
       <RecordRows rows={rows} />
       {residents.length > 0 && (
         <section className="mt-8">
-          <h2 className="px-5 text-sm text-mute">residents this week</h2>
+          <h2 className="px-5 text-sm text-mute">busiest this week</h2>
           <div className="no-scrollbar mt-2.5 flex gap-4 overflow-x-auto px-5 pb-1">
             {residents.map(({ p, n }) => (
               <Link key={p.username} href={`/u/${p.username}`} className="w-[62px] shrink-0 text-center" aria-label={`${p.display_name}, ${n} this week`}>

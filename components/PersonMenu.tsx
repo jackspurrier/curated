@@ -4,10 +4,11 @@ import { Portal } from "@/components/Portal";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setBlock } from "@/app/actions";
+import { setSuper } from "@/app/play";
 import { ReportSheet } from "./ReportSheet";
 
 /** The ··· on someone else's profile: report them, or block / unblock. */
-export function PersonMenu({ personId, name, blocked }: { personId: string; name: string; blocked: boolean }) {
+export function PersonMenu({ personId, name, blocked, admin = false, vip = false }: { personId: string; name: string; blocked: boolean; admin?: boolean; vip?: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -66,6 +67,21 @@ export function PersonMenu({ personId, name, blocked }: { personId: string; name
             </div>
           ) : (
             <>
+              {admin && (
+                <button
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      await setSuper(personId, !vip);
+                      setOpen(false);
+                      router.refresh();
+                    })
+                  }
+                  className="block h-12 w-full border-b border-line px-4 text-left text-[15px] active:bg-ink"
+                >
+                  {vip ? "Take back super user" : "Make super user"}
+                </button>
+              )}
               <button
                 onClick={() => {
                   setOpen(false);

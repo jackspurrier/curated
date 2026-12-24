@@ -16,7 +16,7 @@ export type Vote = {
   pick: Side;
   rounds: Record<string, Side>;
   take: string;
-  profiles: { username: string; display_name: string; hue: number; og?: boolean };
+  profiles: { username: string; display_name: string; hue: number; og?: boolean; resident?: boolean; vip?: boolean; };
   yes: number;
   no: number;
   mine: boolean | null;
@@ -154,7 +154,7 @@ function Voice({ v, title, clashId, mine }: { v: Vote; title: string; clashId: s
           <Link href={`/u/${v.profiles.username}`} className="font-medium">
             {v.profiles.display_name}
           </Link>
-          <OG on={v.profiles.og} />
+          <OG on={v.profiles.og} resident={v.profiles.resident} vip={v.profiles.vip} />
           <span className="block truncate text-sm text-mute">went with {title}</span>
         </p>
       </div>

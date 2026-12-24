@@ -26,10 +26,10 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
     ensureAlbum(id),
     supabase
       .from("logs")
-      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
+      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
       .eq("album_id", id)
       .order("created_at", { ascending: false }),
-    supabase.from("listen_list").select("user_id, kind, profiles!listen_list_user_id_fkey(display_name, hue, username, og)").eq("album_id", id),
+    supabase.from("listen_list").select("user_id, kind, profiles!listen_list_user_id_fkey(display_name, hue, username, og, resident, vip)").eq("album_id", id),
     savedNotes(supabase, id),
   ]);
   const album = albumRow as Album | null;

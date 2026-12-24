@@ -1,17 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { badgeName } from "./badges";
 import type { FeedLog } from "./types";
 
-type Who = { username: string; display_name: string; hue: number; og?: boolean };
+type Who = { username: string; display_name: string; hue: number; og?: boolean; resident?: boolean; vip?: boolean; };
 /** Something that happened besides a rating: a gig, a clash, a quiz score, a post. */
 export type Moment = { key: string; at: string; user_id: string | null; who: Who | null; text: string; quote?: string; href: string; go: string };
 export type FeedItem = { kind: "log"; at: string; log: FeedLog } | { kind: "stack"; at: string; logs: FeedLog[] } | { kind: "moment"; at: string; moment: Moment };
 
-const P = "username, display_name, hue, og";
+const P = "username, display_name, hue, og, resident, vip";
 export const MOMENT_SHAPES: [string, string][] = [
   ["quiz_scores", `week, user_id, score, created_at, profiles!quiz_scores_user_id_fkey(${P})`],
   ["clash_votes", `clash_id, user_id, pick, take, created_at, profiles!clash_votes_user_id_fkey(${P}), clashes(kind, created_by, a:albums!clashes_album_a_fkey(title), b:albums!clashes_album_b_fkey(title))`],
   ["gig_people", `gig_id, user_id, status, rating, review, updated_at, profiles!gig_people_user_id_fkey(${P}), gigs(artist, venue, on_date)`],
   ["weekly_posts", `id, week, user_id, body, created_at, profiles!weekly_posts_user_id_fkey(${P}), weekly(albums(title))`],
+  ["user_badges", `user_id, badge, earned_at, profiles!user_badges_user_id_fkey(${P})`],
   ["clashes", `id, kind, ends_at, a:albums!clashes_album_a_fkey(title), b:albums!clashes_album_b_fkey(title), clash_votes(pick)`],
 ];
 
@@ -19,15 +21,20 @@ export const MOMENT_SHAPES: [string, string][] = [
 export async function moments(supabase: SupabaseClient, since: string): Promise<Moment[]> {
   const sel = Object.fromEntries(MOMENT_SHAPES);
   const now = new Date().toISOString();
-  const [q, v, g, w, c] = await Promise.all([
+  const [q, v, g, w, c, b] = await Promise.all([
     supabase.from("quiz_scores").select(sel.quiz_scores).gte("created_at", since).limit(40),
     supabase.from("clash_votes").select(sel.clash_votes).gte("created_at", since).limit(60),
     supabase.from("gig_people").select(sel.gig_people).gte("updated_at", since).in("status", ["going", "went"]).limit(40),
     supabase.from("weekly_posts").select(sel.weekly_posts).gte("created_at", since).order("created_at", { ascending: false }).limit(30),
     supabase.from("clashes").select(sel.clashes).gte("ends_at", since).lt("ends_at", now).limit(20),
+    supabase.from("user_badges").select(sel.user_badges).gte("earned_at", since).order("earned_at", { ascending: false }).limit(30),
   ]);
   type T = { title: string };
   const out: Moment[] = [];
+  for (const x of (b.data ?? []) as unknown as { user_id: string; badge: string; earned_at: string; profiles: Who }[]) {
+    const name = badgeName(x.badge);
+    if (name) out.push({ key: `b${x.badge}${x.user_id}`, at: x.earned_at, user_id: x.user_id, who: x.profiles, text: x.badge === "super" ? "was made a super user" : `earned a badge: ${name}`, href: "/badges", go: "see them all" });
+  }
   for (const x of (q.data ?? []) as unknown as { week: string; user_id: string; score: number; created_at: string; profiles: Who }[])
     out.push({ key: `q${x.week}${x.user_id}`, at: x.created_at, user_id: x.user_id, who: x.profiles, text: `got ${x.score} in the quiz`, href: "/quiz", go: "beat it" });
   for (const x of (v.data ?? []) as unknown as { clash_id: string; user_id: string; pick: "a" | "b"; take: string; created_at: string; profiles: Who; clashes: { created_by: string | null; a: T; b: T } | null }[]) {

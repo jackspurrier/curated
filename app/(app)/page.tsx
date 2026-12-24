@@ -23,11 +23,11 @@ export const dynamic = "force-dynamic";
 // Room for the look-ups that run after the page has gone.
 export const maxDuration = 60;
 
-const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)";
+const SELECT = "*, profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)";
 // Name the link explicitly: reactions and replies give other routes from a log to a person.
-const PERSON = "profiles!logs_user_id_fkey(username, display_name, hue, og)";
-const REPLIER = "profiles!log_comments_user_id_fkey(username, display_name, hue, og)";
-type Person = Pick<Profile, "username" | "display_name" | "hue"> & { og?: boolean };
+const PERSON = "profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip)";
+const REPLIER = "profiles!log_comments_user_id_fkey(username, display_name, hue, og, resident, vip)";
+type Person = Pick<Profile, "username" | "display_name" | "hue"> & { og?: boolean; resident?: boolean; vip?: boolean; };
 type GroupRow = {
   user_id: string;
   album_id: string;
@@ -63,7 +63,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   // The friends you curate: highlighted everywhere, and the only voices in "curated".
   const [{ data: curData }, { data: everyone }, { data: mineData }] = await Promise.all([
     supabase.from("curations").select("person").eq("curator", me.id),
-    supabase.from("profiles").select("id, username, display_name, hue, og").neq("id", me.id).order("display_name"),
+    supabase.from("profiles").select("id, username, display_name, hue, og, resident, vip").neq("id", me.id).order("display_name"),
     supabase.from("logs").select("album_id").eq("user_id", me.id),
   ]);
   const curatedIds = new Set((curData ?? []).map((c) => c.person as string));
@@ -179,8 +179,8 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
   // And who else fans of your favourites play, a couple of artists at a time (looked up again after two months).
   const stale = new Date(now - 60 * 864e5).toISOString();
   const unknown = loves.filter((a) => artistKey(a) && (similar.get(artistKey(a))?.fetched_at ?? "") < stale).slice(0, 2);
-  if (missing.length || unknown.length)
-    after(async () => {
+  after(async () => {
+      await supabase.rpc("refresh_badges");
       for (const a of missing) await fetchAndSaveNotes(supabase, a).catch(() => {});
       for (const a of unknown) await fetchAndSaveSimilar(supabase, a, groupAll.find((r) => r.user_id === me.id && r.albums.artist === a)?.albums.genre).catch(() => {});
     });

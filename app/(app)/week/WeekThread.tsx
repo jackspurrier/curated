@@ -9,7 +9,7 @@ import { MentionField, RichText } from "@/components/Mentions";
 import { OG } from "@/components/OG";
 import { timeAgo } from "@/lib/time";
 
-export type Post = { id: string; user_id: string; body: string; created_at: string; profiles: { username: string; display_name: string; hue: number; og?: boolean } };
+export type Post = { id: string; user_id: string; body: string; created_at: string; profiles: { username: string; display_name: string; hue: number; og?: boolean; resident?: boolean; vip?: boolean; } };
 
 export function WeekThread({ week, posts, meId }: { week: string; posts: Post[]; meId: string }) {
   const router = useRouter();
@@ -29,7 +29,7 @@ export function WeekThread({ week, posts, meId }: { week: string; posts: Post[];
             <div className="min-w-0 flex-1">
               <p className="text-sm">
                 <span className="font-medium">{p.profiles.display_name}</span>
-                <OG on={p.profiles.og} /> <span className="text-mute">{timeAgo(p.created_at)}</span>
+                <OG on={p.profiles.og} resident={p.profiles.resident} vip={p.profiles.vip} /> <span className="text-mute">{timeAgo(p.created_at)}</span>
                 {p.user_id === meId && (
                   <button onClick={() => start(async () => (await deleteWeeklyPost(p.id), router.refresh()))} className="ml-2 py-1 text-mute underline underline-offset-2">
                     delete

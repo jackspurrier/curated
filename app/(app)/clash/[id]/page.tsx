@@ -14,7 +14,7 @@ export default async function ClashPage({ params }: { params: Promise<{ id: stri
   const { supabase, profile } = await getMe();
   const [{ data: c }, { data: v }, { data: g }] = await Promise.all([
     supabase.from("clashes").select(CLASH_SELECT).eq("id", id).maybeSingle(),
-    supabase.from("clash_votes").select("user_id, pick, rounds, take, created_at, profiles!clash_votes_user_id_fkey(username, display_name, hue, og)").eq("clash_id", id).order("created_at"),
+    supabase.from("clash_votes").select("user_id, pick, rounds, take, created_at, profiles!clash_votes_user_id_fkey(username, display_name, hue, og, resident, vip)").eq("clash_id", id).order("created_at"),
     supabase.from("clash_agrees").select("voter, user_id, agree").eq("clash_id", id),
   ]);
   if (!c) notFound();

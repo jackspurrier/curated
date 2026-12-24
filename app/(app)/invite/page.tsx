@@ -26,7 +26,7 @@ export default async function InvitePage() {
   const [{ data: proposalData }, { count: members }, { data: linkData }] = await Promise.all([
     supabase
       .from("invite_proposals")
-      .select("id, name, note, status, created_at, proposed_by, profiles!invite_proposals_proposed_by_fkey(display_name, hue, username, og), invite_votes(user_id)")
+      .select("id, name, note, status, created_at, proposed_by, profiles!invite_proposals_proposed_by_fkey(display_name, hue, username, og, resident, vip), invite_votes(user_id)")
       .neq("status", "declined")
       .order("created_at", { ascending: false })
       .limit(100),

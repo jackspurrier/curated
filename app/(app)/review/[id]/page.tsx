@@ -23,8 +23,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const { supabase, profile } = await getMe();
   const [{ data: log }, { data: comments }] = await Promise.all([
-    supabase.from("logs").select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name))").eq("id", id).maybeSingle(),
-    supabase.from("log_comments").select("*, profiles!log_comments_user_id_fkey(username, display_name, hue, og), comment_reactions(user_id, emoji, profiles!comment_reactions_user_id_fkey(display_name))").eq("log_id", id).order("created_at"),
+    supabase.from("logs").select("*, profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name))").eq("id", id).maybeSingle(),
+    supabase.from("log_comments").select("*, profiles!log_comments_user_id_fkey(username, display_name, hue, og, resident, vip), comment_reactions(user_id, emoji, profiles!comment_reactions_user_id_fkey(display_name))").eq("log_id", id).order("created_at"),
   ]);
   if (!log || !profile) notFound();
   const l = log as FeedLog;
@@ -59,7 +59,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             <span>
               <span className="block font-semibold leading-tight">
                 {l.profiles.display_name}
-                <OG on={l.profiles.og} />
+                <OG on={l.profiles.og} resident={l.profiles.resident} vip={l.profiles.vip} />
               </span>
               <span className="block text-xs text-mute">
                 {l.relisten ? "Relistened" : "Listened"} {date}

@@ -196,7 +196,7 @@ export async function addComment(logId: string, body: string) {
   const { data, error } = await supabase
     .from("log_comments")
     .insert({ log_id: logId, user_id: user.id, body: text })
-    .select("*, profiles!log_comments_user_id_fkey(username, display_name, hue, og)")
+    .select("*, profiles!log_comments_user_id_fkey(username, display_name, hue, og, resident, vip)")
     .single();
   if (error) return { error: error.message };
   await syncMentions(supabase, user.id, logId, data.id, text);
@@ -527,7 +527,7 @@ export type ShelfVoice = {
   score: number | null;
   review: string;
   top_tracks: string[];
-  profiles: { username: string; display_name: string; hue: number; og?: boolean };
+  profiles: { username: string; display_name: string; hue: number; og?: boolean; resident?: boolean; vip?: boolean; };
 };
 
 /** What everyone else said about a record pulled off a shelf. */
@@ -535,7 +535,7 @@ export async function shelfVoices(albumId: string, exceptUserId: string): Promis
   const { supabase } = await requireUser();
   const { data } = await supabase
     .from("logs")
-    .select("id, rating, score, review, top_tracks, profiles!logs_user_id_fkey(username, display_name, hue, og)")
+    .select("id, rating, score, review, top_tracks, profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip)")
     .eq("album_id", albumId)
     .neq("user_id", exceptUserId)
     .order("created_at", { ascending: false })

@@ -253,6 +253,14 @@ export async function gigListings(): Promise<Listing[] | null> {
   return [...new Map(out.map((l) => [`${artistKey(l.artist)}|${l.date}|${l.city}`, l])).values()].filter((l) => l.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40);
 }
 
+/** Admin only (checked by the database): give or take back the super user badge. */
+export async function setSuper(personId: string, on: boolean) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("set_super", { p_person: personId, p_on: on });
+  revalidatePath("/", "layout");
+  return error ? { error: "That didn't save." } : { ok: true };
+}
+
 /* ---------- Picks and quiz ---------- */
 
 export async function passOnPick(albumId: string) {

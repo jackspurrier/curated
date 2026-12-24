@@ -27,9 +27,9 @@ export default async function ActivityPage() {
   const seenAt = profile?.activity_seen_at ? new Date(profile.activity_seen_at).getTime() : 0;
   const [{ data }, { data: ogRows }] = await Promise.all([
     supabase.rpc("my_activity", { max_rows: 60 }),
-    supabase.from("profiles").select("username").eq("og", true),
+    supabase.from("profiles").select("username, og, resident, vip"),
   ]);
-  const ogs = new Set((ogRows ?? []).map((r) => r.username as string));
+  const ogs = new Map((ogRows ?? []).map((r) => [r.username as string, r]));
   const items = (data ?? []) as Item[];
   // Opening this page counts as reading it: mark it after the page has been sent.
   after(() => supabase.from("profiles").update({ activity_seen_at: new Date().toISOString() }).eq("id", profile!.id));
@@ -61,7 +61,7 @@ export default async function ActivityPage() {
   );
 }
 
-function Group({ title, items, ogs, highlight }: { title: string; items: Item[]; ogs: Set<string>; highlight?: boolean }) {
+function Group({ title, items, ogs, highlight }: { title: string; items: Item[]; ogs: Map<string, { og?: boolean; resident?: boolean; vip?: boolean }>; highlight?: boolean }) {
   return (
     <section className="mt-6">
       <h2 className="px-5 text-sm font-semibold text-mute">{title}</h2>
@@ -84,7 +84,7 @@ function Group({ title, items, ogs, highlight }: { title: string; items: Item[];
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] leading-snug">
                   <b className="font-semibold">{i.actor_name}</b>
-                  <OG on={ogs.has(i.actor_username)} /> {verb(i)} {i.album_title && <b className="font-semibold">{i.album_title}</b>}
+                  <OG on={ogs.get(i.actor_username)?.og} resident={ogs.get(i.actor_username)?.resident} vip={ogs.get(i.actor_username)?.vip} /> {verb(i)} {i.album_title && <b className="font-semibold">{i.album_title}</b>}
                   {i.kind === "suggestion_listened" && i.rating ? <span className="text-mute"> · ★ {Number(i.rating)}</span> : null}
                 </span>
                 {i.kind !== "like" && i.body && (

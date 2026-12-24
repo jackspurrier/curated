@@ -410,7 +410,7 @@ function PersonRow({ f }: { f: Friend }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">
             {f.display_name}
-            <OG on={f.og} />
+            <OG on={f.og} resident={f.resident} vip={f.vip} />
           </span>
           <span className="block truncate text-sm text-mute">@{f.username}</span>
         </span>

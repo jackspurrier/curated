@@ -21,10 +21,10 @@ export default async function WeekPage() {
       </main>
     );
   const [{ data: posts }, { data: logs }, { data: past }] = await Promise.all([
-    supabase.from("weekly_posts").select("id, user_id, body, created_at, profiles!weekly_posts_user_id_fkey(username, display_name, hue, og)").eq("week", w.week).order("created_at"),
+    supabase.from("weekly_posts").select("id, user_id, body, created_at, profiles!weekly_posts_user_id_fkey(username, display_name, hue, og, resident, vip)").eq("week", w.week).order("created_at"),
     supabase
       .from("logs")
-      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
+      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
       .eq("album_id", w.album_id)
       .order("created_at", { ascending: false }),
     supabase.from("weekly").select("week, albums(id, title, artist, artwork_url)").lt("week", w.week).order("week", { ascending: false }).limit(20),

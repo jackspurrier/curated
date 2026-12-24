@@ -12,7 +12,7 @@ import { nice, today as london } from "@/lib/week";
 
 export const dynamic = "force-dynamic";
 
-type Row = MyGig & { user_id: string; profiles: { username: string; display_name: string; hue: number; og?: boolean } };
+type Row = MyGig & { user_id: string; profiles: { username: string; display_name: string; hue: number; og?: boolean; resident?: boolean; vip?: boolean; } };
 
 export default async function GigPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -20,7 +20,7 @@ export default async function GigPage({ params }: { params: Promise<{ id: string
   const { supabase, profile } = await getMe();
   const [{ data: g }, { data: p }, { data: everyone }] = await Promise.all([
     supabase.from("gigs").select("id, artist, venue, city, on_date, url").eq("id", id).maybeSingle(),
-    supabase.from("gig_people").select("user_id, status, rating, review, best_song, with_users, with_names, profiles!gig_people_user_id_fkey(username, display_name, hue, og)").eq("gig_id", id).order("updated_at"),
+    supabase.from("gig_people").select("user_id, status, rating, review, best_song, with_users, with_names, profiles!gig_people_user_id_fkey(username, display_name, hue, og, resident, vip)").eq("gig_id", id).order("updated_at"),
     supabase.from("profiles").select("id, display_name"),
   ]);
   if (!g) notFound();
@@ -68,7 +68,7 @@ export default async function GigPage({ params }: { params: Promise<{ id: string
                   <Link href={`/u/${r.profiles.username}`} className="font-medium">
                     {r.profiles.display_name}
                   </Link>
-                  <OG on={r.profiles.og} />
+                  <OG on={r.profiles.og} resident={r.profiles.resident} vip={r.profiles.vip} />
                   <span className="block text-sm text-mute">
                     {r.status === "went" ? "was there" : r.status === "going" ? (past ? "had a ticket" : "is going") : "is up for it"}
                     {crew.length > 0 && ` with ${crew.join(", ")}`}

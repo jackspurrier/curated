@@ -21,7 +21,7 @@ export function MomentCard({ m }: { m: Moment }) {
         {m.who && (
           <>
             <span className="font-semibold">{m.who.display_name}</span>
-            <OG on={m.who.og} />{" "}
+            <OG on={m.who.og} resident={m.who.resident} vip={m.who.vip} />{" "}
           </>
         )}
         <span className={m.who ? "text-paper/80" : "font-semibold"}>{m.text}</span>
@@ -47,7 +47,7 @@ export function StackCard({ logs }: { logs: FeedLog[] }) {
           <Link href={`/u/${p.username}`} className="font-semibold">
             {p.display_name}
           </Link>
-          <OG on={p.og} /> <span className="text-mute">put {logs.length} records on the shelf</span>
+          <OG on={p.og} resident={p.resident} vip={p.vip} /> <span className="text-mute">put {logs.length} records on the shelf</span>
           <span className="block text-xs text-mute">{timeAgo(logs[0].created_at)}</span>
         </span>
       </p>

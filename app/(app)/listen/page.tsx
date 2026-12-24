@@ -33,7 +33,7 @@ export default async function Saved({ searchParams }: { searchParams: Promise<{ 
     crate === "listen"
       ? supabase
           .from("suggestions")
-          .select("id, note, created_at, album_id, albums(*), profiles!suggestions_from_user_fkey(display_name, hue, username, og)")
+          .select("id, note, created_at, album_id, albums(*), profiles!suggestions_from_user_fkey(display_name, hue, username, og, resident, vip)")
           .eq("to_user", me)
           .eq("status", "new")
           .order("created_at", { ascending: false })

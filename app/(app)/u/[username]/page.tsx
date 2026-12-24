@@ -11,6 +11,7 @@ import { GoesFor } from "@/components/GoesFor";
 import { goesFor } from "@/lib/themes";
 import { ShareCard } from "@/components/ShareCard";
 import { tasteMatch, type Match } from "@/lib/match";
+import { badgeName } from "@/lib/badges";
 import { ShelfGame } from "@/components/ShelfGame";
 import { Stubs, type Stub } from "@/components/Stubs";
 import { OG } from "@/components/OG";
@@ -37,23 +38,24 @@ export default async function ProfilePage({
   const person = p as Profile;
   const isMe = person.id === me.id;
 
-  const [{ data: logsData }, { data: queueData }, { data: curatedByData }, { count: curatingCount }, { count: memberCount }, { data: ownData }, { data: gigData }] = await Promise.all([
+  const [{ data: logsData }, { data: queueData }, { data: curatedByData }, { count: curatingCount }, { count: memberCount }, { data: ownData }, { data: gigData }, { data: badgeData }] = await Promise.all([
     supabase
       .from("logs")
-      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
+      .select("*, profiles!logs_user_id_fkey(username, display_name, hue, og, resident, vip), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)")
       .eq("user_id", person.id)
       .order("listened_on", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase.from("listen_list").select("added_at, albums(*)").eq("user_id", person.id).eq("kind", "listen").order("added_at", { ascending: false }),
     supabase
       .from("curations")
-      .select("curator, created_at, profiles!curations_curator_fkey(username, display_name, hue, og)")
+      .select("curator, created_at, profiles!curations_curator_fkey(username, display_name, hue, og, resident, vip)")
       .eq("person", person.id)
       .order("created_at", { ascending: false }),
     supabase.from("curations").select("person", { count: "exact", head: true }).eq("curator", person.id),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase.from("listen_list").select("album_id, albums(*)").eq("user_id", person.id).eq("kind", "own").order("added_at", { ascending: false }),
     supabase.from("gig_people").select("status, rating, review, best_song, with_users, with_names, gigs(id, artist, venue, city, on_date)").eq("user_id", person.id).in("status", ["went", "going"]).limit(200),
+    supabase.from("user_badges").select("badge").eq("user_id", person.id).order("earned_at"),
   ]);
   const nights = (gigData ?? []) as unknown as (Stub & { with_users: string[]; with_names: string[] })[];
   const tagged = [...new Set(nights.flatMap((g) => g.with_users))];
@@ -139,6 +141,8 @@ export default async function ProfilePage({
     shared = themes.map((x) => x.id).filter((x) => ours.has(x));
   }
 
+  const badges = [...(person.resident ? ["resident"] : []), ...(badgeData ?? []).map((b) => b.badge as string)].filter((b) => badgeName(b));
+
   const tabs = [
     { key: "diary", label: "sessions", n: logs.length },
     { key: "loved", label: "loved", n: lovedAlbums.length },
@@ -167,11 +171,25 @@ export default async function ProfilePage({
           ) : (
             <div className="flex items-center gap-2">
               {!iBlocked && <CurateButton personId={person.id} name={person.display_name} curating={iCurate} />}
-              <PersonMenu personId={person.id} name={person.display_name} blocked={iBlocked} />
+              <PersonMenu admin={!!me.is_admin} vip={!!person.vip} personId={person.id} name={person.display_name} blocked={iBlocked} />
             </div>
           )}
         </div>
         {person.bio && <p className="mt-3 text-paper/85">{person.bio}</p>}
+        {(badges.length > 0 || (isMe && !me.is_admin)) && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {badges.map((b) => (
+              <Link key={b} href="/badges" className={`flex h-8 items-center rounded-full px-3 text-[13px] font-medium ${b === "super" ? "bg-[#d4a017] text-paper" : "bg-paper text-ink"}`}>
+                {badgeName(b)}
+              </Link>
+            ))}
+            {isMe && !me.is_admin && (
+              <Link href="/badges" className="flex h-8 items-center rounded-full border border-line px-3 text-[13px] text-mute">
+                {badges.length ? "what's next" : "earn a badge"}
+              </Link>
+            )}
+          </div>
+        )}
         {iBlocked && (
           <p className="mt-3 rounded-xl bg-panel px-4 py-3 text-sm text-mute">
             You&apos;ve blocked {person.display_name.split(" ")[0]}. You won&apos;t see their posts, and they can&apos;t reach you. Unblock from the ··· menu.

@@ -433,7 +433,7 @@ function Pulled({ item, isMe, ownerId, ownerName, onClose }: { item: ShelfItem; 
                       <span className="flex items-center gap-2 text-sm">
                         <span className="font-medium">
                           {v.profiles.display_name}
-                          <OG on={v.profiles.og} />
+                          <OG on={v.profiles.og} resident={v.profiles.resident} vip={v.profiles.vip} />
                         </span>
                         <Score log={v} size={12} />
                       </span>

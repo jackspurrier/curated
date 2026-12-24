@@ -49,7 +49,7 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
               <Link href={`/u/${log.profiles.username}`} className="font-semibold">
                 {log.profiles.display_name}
               </Link>
-              <OG on={log.profiles.og} />{" "}
+              <OG on={log.profiles.og} resident={log.profiles.resident} vip={log.profiles.vip} />{" "}
               <span className="text-mute">{verb(log)}</span>
               {curated && (
                 <span className="ml-1.5 inline-block rounded-full bg-paper px-1.5 py-px align-[2px] text-[10px] font-medium text-ink">selector</span>
@@ -175,7 +175,7 @@ function Replies({
           <Avatar name={c.profiles.display_name} hue={c.profiles.hue} size={24} />
           <p className="min-w-0 flex-1 text-[14px] leading-snug">
             <span className="font-semibold">{c.profiles.display_name}</span>
-            <OG on={c.profiles.og} />{" "}
+            <OG on={c.profiles.og} resident={c.profiles.resident} vip={c.profiles.vip} />{" "}
             <RichText className="text-paper/85" text={c.body.length > 220 ? c.body.slice(0, 217) + "…" : c.body} />
             <span className="ml-1.5 text-xs text-mute">{timeAgo(c.created_at)}</span>
           </p>

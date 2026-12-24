@@ -24,7 +24,7 @@ export type Profile = {
   onboarded: boolean;
   activity_seen_at?: string;
   is_admin?: boolean;
-  og?: boolean;
+  og?: boolean; resident?: boolean; vip?: boolean;
   member_no?: number | null;
 };
 
@@ -56,7 +56,7 @@ export type Artist = {
 };
 
 export type FeedLog = Log & {
-  profiles: Pick<Profile, "username" | "display_name" | "hue"> & { og?: boolean };
+  profiles: Pick<Profile, "username" | "display_name" | "hue"> & { og?: boolean; resident?: boolean; vip?: boolean; };
   albums: Album;
   log_likes: Reaction[];
   log_comments?: { count: number }[];
@@ -71,6 +71,6 @@ export type Comment = {
   user_id: string;
   body: string;
   created_at: string;
-  profiles: Pick<Profile, "username" | "display_name" | "hue"> & { og?: boolean };
+  profiles: Pick<Profile, "username" | "display_name" | "hue"> & { og?: boolean; resident?: boolean; vip?: boolean; };
   comment_reactions?: Reaction[];
 };
