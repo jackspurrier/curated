@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { clean, normalize, search } from "@/lib/itunes";
+import { baseTitle, clean, normalize, search } from "@/lib/itunes";
 import type { Album } from "@/lib/types";
 import { CLASSICS, PAGE, PAGES } from "@/lib/wall";
 
@@ -31,12 +31,12 @@ export async function GET(request: NextRequest) {
           const [title, artist] = c.split("|");
           const r = await search(`${title} ${artist}`).catch(() => null);
           const same = r?.albums.filter((a) => clean(a.artist).includes(clean(artist)) || clean(artist).includes(clean(a.artist))) ?? [];
-          return same.find((a) => clean(a.title) === clean(title)) ?? same.find((a) => clean(a.title).startsWith(clean(title))) ?? null;
+          return same.find((a) => clean(a.title) === clean(title)) ?? same.find((a) => clean(baseTitle(a.title)) === clean(title) && !/instrumental|remix|live|demo/i.test(a.title)) ?? null;
         })
       );
       albums = found.filter((a) => a !== null);
       // Apple may have turned some away for asking too fast: don't hold on to a thin page.
-      if (albums.length < PAGE * 0.7) keep = 120;
+      if (albums.length < PAGE * 0.6) keep = 120;
     }
     return NextResponse.json({ albums }, { headers: { "Cache-Control": `public, s-maxage=${keep}, stale-while-revalidate=${keep * 2}` } });
   } catch {
