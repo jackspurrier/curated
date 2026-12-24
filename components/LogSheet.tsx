@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Album, Log } from "@/lib/types";
-import { saveLog, deleteLog, albumTracks } from "@/app/actions";
+import { saveLog, deleteLog, albumTracks, suggestTags } from "@/app/actions";
 import { versus, type Versus } from "@/app/play";
 import { ThisOrThat } from "./ThisOrThat";
+import { forGenre, themesIn } from "@/lib/themes";
+import { TagPicker } from "./TagPicker";
 import { Cover } from "./Cover";
 import { StarInput } from "./Stars";
 import { MentionField } from "./Mentions";
@@ -39,6 +41,17 @@ export function LogSheet({
   const [showTracks, setShowTracks] = useState(false);
   const [trackList, setTrackList] = useState<string[] | null>(null);
   const [typed, setTyped] = useState("");
+  // What got you: the crew's and the liner notes' hints, whatever you're typing, then ones that suit the genre.
+  const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
+  const [hints, setHints] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    suggestTags(album.id).then((h) => live && setHints(h)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [album.id]);
+  const suggested = useMemo(() => [...new Set([...themesIn(review), ...hints, ...forGenre(album.genre)])].slice(0, 9), [review, hints, album.genre]);
   useEffect(() => {
     if (!showTracks || trackList) return;
     albumTracks(album.id).then(setTrackList).catch(() => setTrackList([]));
@@ -91,6 +104,7 @@ export function LogSheet({
         country: place?.country ?? null,
         lat: place?.lat ?? null,
         topTracks: tracks,
+        tags,
       });
       if (res?.error) return setError(res.error);
       // Same stars as something else? Ask which is better, to set the decimals.
@@ -159,6 +173,10 @@ export function LogSheet({
 
         <div className="mt-6">
           <StarInput value={rating} onChange={setRating} />
+        </div>
+
+        <div className="mt-5">
+          <TagPicker value={tags} onChange={setTags} suggested={suggested} />
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">

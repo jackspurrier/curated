@@ -295,3 +295,5 @@ create table if not exists public.album_notes (
 -- Scores, clashes, record of the week, gigs, pick skips, similar artists and quizzes: migration scores_clash_weekly_gigs_quiz.
 -- logs.score is set by lib/score.ts and always sits within a quarter star of the rating (checked by the database).
 -- public.ensure_rounds() sets up the crew clash and the record of the week when the last ones run out.
+
+-- logs.tags: up to five theme ids from lib/themes.ts ("what got you?"). Migration: review_tags.

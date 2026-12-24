@@ -1,5 +1,5 @@
 import type { Album } from "./types";
-import { tasteThemes, themesIn } from "./themes";
+import { label, tasteThemes, themesOf } from "./themes";
 
 export type Row = {
   user_id: string;
@@ -7,6 +7,7 @@ export type Row = {
   rating: number | null;
   score: number | null;
   review: string;
+  tags?: string[];
   created_at: string;
   name: string;
   album: Album;
@@ -83,6 +84,9 @@ export function picksFor(me: string, rows: Row[], s: Signals): Pick[] {
     return (t ? (t.hit - t.miss) / (t.hit + t.miss + 1) : 0) * 1.5 + (c ? c.sum / (c.n + 2) : 0) * 1.5;
   };
   const taste = tasteThemes([...mine.values()]);
+  // For each theme, the record of yours that shows it best: "cinematic, like Wish You Were Here".
+  const example = new Map<string, string>();
+  for (const l of loved) for (const id of themesOf(l).keys()) if (!example.has(id)) example.set(id, l.album.title);
 
   const best = new Map<string, { album: Album; reasons: [string, number][] }>();
   const offer = (album: Album, reason: string, n: number) => {
@@ -107,8 +111,8 @@ export function picksFor(me: string, rows: Row[], s: Signals): Pick[] {
     if (t && t.hit > t.miss) offer(r.album, `${who} was right about ${t.last}, and rates this ${(r.score ?? r.rating)!.toFixed(2)}`, 3 + believe + lift);
     else if ((match.get(r.user_id)?.n ?? 0) >= 2 && believe > 0.5) offer(r.album, `${who} rates like you, and gave this ${(r.score ?? r.rating)!.toFixed(2)}`, 3 + believe + lift);
     else if (s.selectors.has(r.user_id)) offer(r.album, `your selector ${who} gave it ${(r.score ?? r.rating)!.toFixed(2)}`, 3 + believe + lift);
-    const theme = [...themesIn(r.review)].filter((x) => (taste.get(x) ?? 0) > 0).sort((a, b) => taste.get(b)! - taste.get(a)!)[0];
-    if (theme) offer(r.album, `you go on about ${theme}, and so does ${who} here`, 2.5 + Math.min(taste.get(theme)!, 4) * 0.35 + lift);
+    const theme = [...themesOf(r).keys()].filter((x) => (taste.get(x) ?? 0) > 0).sort((a, b) => taste.get(b)! - taste.get(a)!)[0];
+    if (theme) offer(r.album, `${label(theme)}, says ${who}${example.has(theme) ? `, like ${example.get(theme)}` : ""}`, 3 + (r.tags?.includes(theme) ? 0.5 : 0) + Math.min(taste.get(theme)!, 4) * 0.35 + lift);
     const g = r.album.genre ? genre.get(r.album.genre) ?? 0 : 0;
     if (g > 0) offer(r.album, `you go in on ${r.album.genre}; ${who} gave this ${(r.score ?? r.rating)!.toFixed(2)}`, 1.5 + Math.min(g, 4) * 0.35 + lift);
     if ((r.rating ?? 0) >= 4.5) offer(r.album, `something different: ${who} gave it ${(r.score ?? r.rating)!.toFixed(2)}`, 0.8 + lift + Math.max(0, believe) * 0.3);

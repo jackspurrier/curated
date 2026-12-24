@@ -44,6 +44,8 @@ export type Log = {
   country?: string | null;
   season?: "spring" | "summer" | "autumn" | "winter" | null;
   top_tracks?: string[];
+  /** What got them about it: theme ids from lib/themes. */
+  tags?: string[];
 };
 
 export type Artist = {

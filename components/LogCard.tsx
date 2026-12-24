@@ -12,6 +12,7 @@ import { Reactions } from "./Reactions";
 import { ShareButton } from "./ShareButton";
 import { LogMenu } from "./LogMenu";
 import { OG } from "./OG";
+import { Tags } from "./Tags";
 import { Medals } from "./Medals";
 import { SaveMenu } from "./SaveMenu";
 import { MentionField, RichText } from "./Mentions";
@@ -93,6 +94,7 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
           </Link>
         )}
 
+        <Tags tags={log.tags} className="mt-3" />
         <Medals tracks={log.top_tracks} className="mt-2.5 px-1" />
 
         <div className="mt-3 flex items-start justify-between gap-2">

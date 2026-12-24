@@ -7,6 +7,7 @@ import { shelfVoices, type ShelfVoice } from "@/app/actions";
 import { Avatar } from "./Avatar";
 import { Cover } from "./Cover";
 import { LogSheet } from "./LogSheet";
+import { label as themeLabel, themesOf } from "@/lib/themes";
 import { Medals } from "./Medals";
 import { OG } from "./OG";
 import { Portal } from "./Portal";
@@ -37,6 +38,12 @@ function facets(items: ShelfItem[], birthYear: number | null): Facet[] {
   const age = (i: ShelfItem) => (birthYear && i.log ? String(Number(year(i)) - birthYear) : null);
   const decade = (i: ShelfItem) => (i.album.year ? String(Math.floor(i.album.year / 10) * 10) : null);
   const all: Facet[] = [
+    {
+      key: "theme",
+      label: "goes for",
+      options: count(items.flatMap((i) => (i.log ? [...themesOf(i.log).keys()] : []))).slice(0, 14).map((v) => ({ v, label: themeLabel(v) })),
+      test: (i, v) => !!i.log && themesOf(i.log).has(v),
+    },
     { key: "genre", label: "genre", options: count(items.map((i) => i.album.genre)).map((v) => ({ v, label: v })), test: (i, v) => i.album.genre === v },
     {
       key: "stars",
@@ -402,6 +409,7 @@ function Pulled({ item, isMe, ownerId, ownerName, onClose }: { item: ShelfItem; 
                 </span>
               </span>
               {log.review && <span className="mt-2 block whitespace-pre-line text-[16px] leading-relaxed">{log.review}</span>}
+              {!!log.tags?.length && <span className="mt-2 block text-sm text-mute">got {isMe ? "you" : "them"}: {log.tags.map(themeLabel).join(", ")}</span>}
               <Medals tracks={log.top_tracks} className="mt-3" />
             </Link>
           ) : (

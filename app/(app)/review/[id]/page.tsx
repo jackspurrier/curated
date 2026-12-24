@@ -13,6 +13,7 @@ import { LogMenu } from "@/components/LogMenu";
 import { RichText } from "@/components/Mentions";
 import { SuggestButton } from "@/components/SuggestButton";
 import { SaveMenu } from "@/components/SaveMenu";
+import { Tags } from "@/components/Tags";
 import { Medals } from "@/components/Medals";
 import { OG } from "@/components/OG";
 
@@ -97,6 +98,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             <p className="mt-5 text-mute">No written review, just a rating.</p>
           )}
 
+          <Tags tags={l.tags} className="mt-4" />
           <Medals tracks={l.top_tracks} className="mt-4 text-[15px]" />
 
           <div className="mt-4">

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
 import { FlagDuplicate } from "@/components/FlagDuplicate";
 import { LinerNotes } from "@/components/LinerNotes";
+import { label as themeLabel, themesOf } from "@/lib/themes";
 import { OnVinyl } from "@/components/OnVinyl";
 import { savedNotes } from "@/lib/notes";
 
@@ -49,6 +50,10 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
   }
   const savedAll = (queue ?? []) as unknown as { user_id: string; kind: "listen" | "vinyl" | "live" | "own"; profiles: { display_name: string; hue: number; username: string } }[];
   const queued = savedAll.filter((q) => q.kind === "listen");
+  // What got people: one voice each, from their taps and reviews.
+  const saidBy = new Map<string, Set<string>>();
+  for (const l of logs) for (const id of themesOf(l).keys()) saidBy.set(id, (saidBy.get(id) ?? new Set()).add(l.user_id));
+  const got = [...saidBy].map(([t, who]) => [t, who.size] as const).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const owners = savedAll.filter((q) => q.kind === "own");
   const wantVinyl = savedAll.filter((q) => q.kind === "vinyl" && q.user_id !== profile.id).length;
   const wantLive = savedAll.filter((q) => q.kind === "live" && q.user_id !== profile.id).length;
@@ -148,6 +153,19 @@ export default async function AlbumPage({ params, searchParams }: { params: Prom
           <p className="text-sm text-paper/85">
             {others.length === 1 ? `${others[0].profiles.display_name} wants` : `${others.length} curators want`} to listen to this
           </p>
+        </section>
+      )}
+
+      {got.length > 0 && (
+        <section className="mx-5 mt-3 rounded-3xl bg-panel p-5">
+          <h2 className="font-display text-[22px]">what got people</h2>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {got.map(([t, n]) => (
+              <Link key={t} href={`/theme/${t}`} className="flex h-10 items-center gap-1.5 rounded-full border border-line px-3.5 text-[15px]">
+                {themeLabel(t)} {n > 1 && <span className="text-sm tabular-nums text-mute">{n}</span>}
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 

@@ -7,7 +7,7 @@ const ALBUM = "id, title, artist, artwork_url";
 /** The shapes of the app's bigger queries. Run signed out, so the database refuses the rows (42501), but only after checking it understands the question. */
 const SHAPES: [string, string][] = [
   ["logs", "*, profiles!logs_user_id_fkey(username, display_name, hue, og), albums(*), log_likes(user_id, emoji, profiles!log_likes_user_id_fkey(display_name)), log_comments!log_comments_log_id_fkey(count)"],
-  ["logs", "user_id, album_id, rating, score, review, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), profiles!logs_user_id_fkey(username, display_name, hue, og)"],
+  ["logs", "user_id, album_id, rating, score, review, tags, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), profiles!logs_user_id_fkey(username, display_name, hue, og)"],
   ["duels", "winner, loser"],
   ["clashes", `*, a:albums!clashes_album_a_fkey(${ALBUM}, year), b:albums!clashes_album_b_fkey(${ALBUM}, year), by:profiles!clashes_created_by_fkey(display_name, username, hue), clash_votes(user_id, pick)`],
   ["clash_votes", "user_id, pick, rounds, take, clashes(album_a, album_b), profiles!clash_votes_user_id_fkey(username, display_name, hue, og)"],

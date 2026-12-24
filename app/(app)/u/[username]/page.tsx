@@ -7,6 +7,8 @@ import { Cover } from "@/components/Cover";
 import { LogCard } from "@/components/LogCard";
 import { Top4 } from "./Top4";
 import { Shelf, type ShelfItem } from "@/components/Shelf";
+import { GoesFor } from "@/components/GoesFor";
+import { goesFor } from "@/lib/themes";
 import { ShelfGame } from "@/components/ShelfGame";
 import { Stubs, type Stub } from "@/components/Stubs";
 import { OG } from "@/components/OG";
@@ -123,6 +125,15 @@ export default async function ProfilePage({
   for (const o of owned) if (!onShelf.has(o.album_id)) onShelf.set(o.album_id, { album: o.albums, log: null, own: true });
   const shelf = [...onShelf.values()];
 
+  const themes = goesFor(logs);
+  const untagged = isMe ? shelf.filter((i) => i.log && !i.log.tags?.length).map((i) => ({ logId: i.log!.id, review: i.log!.review, album: i.album })) : [];
+  let shared: string[] = [];
+  if (!isMe && themes.length) {
+    const { data: my } = await supabase.from("logs").select("album_id, rating, review, tags").eq("user_id", me.id).order("listened_on", { ascending: false });
+    const ours = new Set(goesFor((my ?? []) as { album_id: string; rating: number | null; review: string; tags: string[] }[], 12).map((x) => x.id));
+    shared = themes.map((x) => x.id).filter((x) => ours.has(x));
+  }
+
   const tabs = [
     { key: "diary", label: "sessions", n: logs.length },
     { key: "loved", label: "loved", n: lovedAlbums.length },
@@ -162,6 +173,8 @@ export default async function ProfilePage({
           </p>
         )}
       </header>
+
+      <GoesFor name={person.display_name.split(" ")[0]} isMe={isMe} themes={themes} shared={shared} untagged={untagged} />
 
       {pendingInvites.length > 0 && <AdminInvites items={pendingInvites} />}
 

@@ -10,6 +10,7 @@ import { previewLink, type LinkPreview } from "@/lib/linkpreview";
 import { findSpotifyUrl } from "@/lib/spotify";
 import { EMOJIS } from "@/lib/emoji";
 import { seasonFor } from "@/lib/season";
+import { cleanTags, themesIn, themesOf } from "@/lib/themes";
 import { savedNotes, fetchAndSaveNotes } from "@/lib/notes";
 import type { Notes } from "@/lib/wikipedia";
 
@@ -75,6 +76,8 @@ export type LogInput = {
   lat?: number | null;
   /** Up to three favourite tracks, in order. */
   topTracks?: string[];
+  /** What got them: theme ids. Left out means leave alone. */
+  tags?: string[];
 };
 
 export async function saveLog(input: LogInput) {
@@ -92,6 +95,7 @@ export async function saveLog(input: LogInput) {
     country: input.city && input.country ? input.country.slice(0, 2).toUpperCase() : null,
     season: seasonFor(input.listenedOn, input.lat),
     top_tracks: (input.topTracks ?? []).map((t) => t.trim().slice(0, 120)).filter(Boolean).slice(0, 3),
+    ...(input.tags ? { tags: cleanTags(input.tags) } : {}),
   };
   const { data: saved, error } = input.id
     ? await supabase.from("logs").update(row).eq("id", input.id).eq("user_id", user.id).select("id").single()
@@ -102,6 +106,23 @@ export async function saveLog(input: LogInput) {
   await supabase.from("listen_list").delete().eq("user_id", user.id).eq("album_id", input.albumId).eq("kind", "listen");
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/** Tag a record you rated earlier. */
+export async function tagLog(id: string, tags: string[]) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("logs").update({ tags: cleanTags(tags) }).eq("id", id).eq("user_id", user.id);
+  return error ? { error: "That didn't save. Try again." } : { ok: true };
+}
+
+/** Themes worth offering for a record: what the crew tapped, then what its liner notes mention. */
+export async function suggestTags(albumId: string): Promise<string[]> {
+  const { supabase } = await requireUser();
+  const [{ data: said }, notes] = await Promise.all([supabase.from("logs").select("tags, review").eq("album_id", albumId).limit(30), savedNotes(supabase, albumId)]);
+  const n = new Map<string, number>();
+  for (const l of said ?? []) for (const [id, w] of themesOf(l as { tags: string[]; review: string })) n.set(id, (n.get(id) ?? 0) + w * 2);
+  if (notes?.found) for (const id of themesIn([notes.summary, ...notes.sections.map((s) => s.text)].join(". "))) n.set(id, (n.get(id) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 5);
 }
 
 export async function deleteLog(id: string) {

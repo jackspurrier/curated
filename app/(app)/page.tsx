@@ -34,6 +34,7 @@ type GroupRow = {
   rating: number | null;
   score: number | null;
   review: string;
+  tags: string[];
   created_at: string;
   albums: Album;
   profiles: Person;
@@ -77,7 +78,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     feedQuery,
     supabase
       .from("logs")
-      .select(`user_id, album_id, rating, score, review, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), ${PERSON}`)
+      .select(`user_id, album_id, rating, score, review, tags, created_at, albums(id, title, artist, artwork_url, kind, year, genre), log_likes(user_id), log_comments!log_comments_log_id_fkey(count), ${PERSON}`)
       .gte("created_at", season)
       .order("created_at", { ascending: false })
       .limit(600),
@@ -139,6 +140,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ s
     name: r.profiles.display_name,
     score: r.score == null ? null : Number(r.score),
     review: r.review,
+    tags: r.tags,
     album: r.albums,
     buzz: r.log_likes.filter((l) => l.user_id !== r.user_id).length + (r.log_comments[0]?.count ?? 0),
   });
