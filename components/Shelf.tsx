@@ -17,12 +17,13 @@ export type ShelfItem = { album: Album; log: Log | null; own: boolean };
 
 type Facet = { key: string; label: string; options: { v: string; label: string }[]; test: (i: ShelfItem, v: string) => boolean };
 
-const SIZE = 188; // sleeve
-const THICK = 15; // spine
-const PITCH = 30; // scroll distance from one record to the next
-const GAP = 82; // room either side of the record facing you
-const TILT = 74;
-const AROUND = 9; // how many to draw each side
+const SIZE = 214; // sleeve
+const THICK = 11; // spine
+const PITCH = 28; // how far you swipe to move on one record
+const STEP = 14; // how closely the records are packed
+const GAP = 112; // room either side of the record facing you
+const TILT = 86;
+const AROUND = 12; // how many to draw each side
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -191,8 +192,10 @@ function Stage({ items, onPull }: { items: ShelfItem[]; onPull: (i: ShelfItem) =
     for (const [i, node] of sleeves.current) {
       const d = i - at;
       const near = Math.max(-1, Math.min(1, d));
-      const x = d * PITCH + near * GAP;
+      const x = d * STEP + near * GAP;
       node.style.transform = `translate3d(${x}px,0,${-Math.abs(near) * 90}px) rotateY(${-near * TILT}deg)`;
+      // The record edges out of its sleeve as it turns to face you.
+      node.style.setProperty("--out", String(1 - Math.abs(near)));
       node.style.zIndex = String(100 - Math.round(Math.abs(d) * 2));
     }
     const m = Math.max(0, Math.min(items.length - 1, Math.round(at)));
@@ -213,7 +216,7 @@ function Stage({ items, onPull }: { items: ShelfItem[]; onPull: (i: ShelfItem) =
     const r = scroller.current!.getBoundingClientRect();
     const x = e.clientX - (r.left + r.width / 2);
     if (Math.abs(x) < SIZE / 2 - 8) return onPull(items[mid]);
-    const steps = Math.max(1, Math.round((Math.abs(x) - GAP) / PITCH));
+    const steps = Math.max(1, Math.round((Math.abs(x) - GAP) / STEP));
     go(mid + Math.sign(x) * steps);
   }
 
@@ -222,7 +225,7 @@ function Stage({ items, onPull }: { items: ShelfItem[]; onPull: (i: ShelfItem) =
 
   return (
     <div>
-      <div className="relative h-[232px] overflow-hidden">
+      <div className="relative h-[268px] overflow-hidden">
         <div className="pointer-events-none absolute inset-0" style={{ perspective: 760 }} aria-hidden>
           <div className="absolute left-1/2 top-[20px]" style={{ transformStyle: "preserve-3d" }}>
             {drawn.map(([it, i]) => (
@@ -289,12 +292,12 @@ function Sleeve3D({ item }: { item: ShelfItem }) {
     [side]: -THICK / 2,
     transform: `rotateY(${side === "left" ? -90 : 90}deg)`,
     backgroundColor: "#24211d",
-    backgroundImage: art ? `linear-gradient(rgba(12,11,10,.62),rgba(12,11,10,.62)),url("${art}")` : undefined,
-    backgroundSize: `auto, ${SIZE}px ${SIZE}px`,
+    backgroundImage: art ? `linear-gradient(90deg,rgba(255,255,255,.22),transparent 14%,transparent 82%,rgba(0,0,0,.4)),linear-gradient(rgba(12,11,10,.66),rgba(12,11,10,.66)),url("${art}")` : undefined,
+    backgroundSize: `auto, auto, ${SIZE}px ${SIZE}px`,
     backgroundPosition: side === "left" ? "left center" : "right center",
   });
   const label = (
-    <span className="flex h-full w-full items-center justify-between overflow-hidden py-2 text-[9px] leading-none text-white" style={{ writingMode: "vertical-rl" }}>
+    <span className="flex h-full w-full items-center justify-between overflow-hidden py-2.5 text-[9.5px] leading-none tracking-[.01em] text-white" style={{ writingMode: "vertical-rl" }}>
       <span className="truncate font-medium">
         {a.artist} · {a.title}
       </span>
@@ -303,7 +306,15 @@ function Sleeve3D({ item }: { item: ShelfItem }) {
   );
   return (
     <>
-      <div className="absolute inset-0 overflow-hidden bg-panel shadow-[0_18px_30px_-18px_rgba(0,0,0,.5)]" style={{ transform: `translateZ(${THICK / 2}px)`, backfaceVisibility: "hidden" }}>
+      <div
+        className="absolute inset-[5px] rounded-full"
+        style={{
+          transform: "translateX(calc(var(--out, 0) * 20px))",
+          opacity: "var(--out, 0)",
+          background: "repeating-radial-gradient(circle, #161616 0 2px, #242424 2px 3px)",
+        }}
+      />
+      <div className="absolute inset-0 overflow-hidden bg-panel shadow-[0_12px_18px_-12px_rgba(0,0,0,.45)]" style={{ transform: `translateZ(${THICK / 2}px)`, backfaceVisibility: "hidden" }}>
         {art ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={art} alt="" className="h-full w-full object-cover" draggable={false} />
