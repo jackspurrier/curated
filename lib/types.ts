@@ -46,6 +46,8 @@ export type Log = {
   top_tracks?: string[];
   /** What got them about it: theme ids from lib/themes. */
   tags?: string[];
+  /** Kept off the cypher. Still on the shelf and album page. */
+  quiet?: boolean;
 };
 
 export type Artist = {

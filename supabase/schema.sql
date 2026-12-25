@@ -302,3 +302,5 @@ create table if not exists public.album_notes (
 
 -- Badges: migration badges. user_badges is filled only by public.refresh_badges(); profiles.resident is recomputed by it. Admins are left out.
 -- profiles.vip is the super user badge, given by hand with public.set_super(). Migration: super_user_badge.
+
+-- logs.quiet: kept off the home feed only. Migration: quiet_reviews.

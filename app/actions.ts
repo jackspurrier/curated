@@ -78,6 +78,8 @@ export type LogInput = {
   topTracks?: string[];
   /** What got them: theme ids. Left out means leave alone. */
   tags?: string[];
+  /** Keep it off the cypher. Left out means leave alone. */
+  quiet?: boolean;
 };
 
 export async function saveLog(input: LogInput) {
@@ -96,6 +98,7 @@ export async function saveLog(input: LogInput) {
     season: seasonFor(input.listenedOn, input.lat),
     top_tracks: (input.topTracks ?? []).map((t) => t.trim().slice(0, 120)).filter(Boolean).slice(0, 3),
     ...(input.tags ? { tags: cleanTags(input.tags) } : {}),
+    ...(typeof input.quiet === "boolean" ? { quiet: input.quiet } : {}),
   };
   const { data: saved, error } = input.id
     ? await supabase.from("logs").update(row).eq("id", input.id).eq("user_id", user.id).select("id").single()

@@ -8,6 +8,7 @@ import { saveLog, deleteLog, albumTracks, suggestTags } from "@/app/actions";
 import { versus, type Versus } from "@/app/play";
 import { ThisOrThat } from "./ThisOrThat";
 import { forGenre, themesIn } from "@/lib/themes";
+import { QuietSwitch } from "./QuietSwitch";
 import { TagPicker } from "./TagPicker";
 import { Cover } from "./Cover";
 import { StarInput } from "./Stars";
@@ -78,6 +79,7 @@ export function LogSheet({
   const [ask, setAsk] = useState<Versus>(null);
   const [seen, setSeen] = useState(false);
   const [more, setMore] = useState(false);
+  const [quiet, setQuiet] = useState(!!existing?.quiet);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -108,6 +110,7 @@ export function LogSheet({
         lat: place?.lat ?? null,
         topTracks: tracks,
         tags,
+        quiet,
       });
       if (res?.error) return setError(res.error);
       // Same stars as something else? Ask which is better, to set the decimals.
@@ -312,6 +315,10 @@ export function LogSheet({
           )}
         </div>
         )}
+
+        <div className="mt-1 border-t border-line pt-1.5">
+          <QuietSwitch on={quiet} onChange={setQuiet} hint="Still on your shelf and the album page." />
+        </div>
 
         {error && <p className="mt-2 text-sm text-coral">{error}</p>}
 

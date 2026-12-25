@@ -8,6 +8,8 @@ export type Row = {
   score: number | null;
   review: string;
   tags?: string[];
+  /** Kept off the cypher: it can shape a pick, but a pick mustn't say who rated it. */
+  quiet?: boolean;
   created_at: string;
   name: string;
   album: Album;
@@ -73,7 +75,7 @@ export function picksFor(me: string, rows: Row[], s: Signals): Pick[] {
     match.set(r.user_id, c);
     if (r.created_at < m.created_at && r.rating >= 4) {
       const t = tips.get(r.user_id) ?? { hit: 0, miss: 0, last: "" };
-      if (m.rating >= 4) (t.hit++, (t.last = r.album.title));
+      if (m.rating >= 4 && !r.quiet) (t.hit++, (t.last = r.album.title));
       else if (m.rating <= 3) t.miss++;
       tips.set(r.user_id, t);
     }
@@ -106,6 +108,12 @@ export function picksFor(me: string, rows: Row[], s: Signals): Pick[] {
     const into = artist.get(k(r.album.artist)) ?? 0;
     if (seen.has(k(r.album.artist))) offer(r.album, `you rated ${r.album.artist} live`, 5.5 + lift);
     else if (into > 0.5) offer(r.album, `more ${r.album.artist}, who you rate`, 4 + Math.min(into, 2) + lift);
+    if (r.quiet) {
+      const th = [...themesOf(r).keys()].find((x) => (taste.get(x) ?? 0) > 0);
+      if (th) offer(r.album, `${label(th)}${example.has(th) ? `, like ${example.get(th)}` : ""}`, 3 + lift);
+      if (r.album.genre && (genre.get(r.album.genre) ?? 0) > 0) offer(r.album, `you go in on ${r.album.genre}`, 1.8 + lift);
+      continue;
+    }
     const t = tips.get(r.user_id);
     const believe = trust(r.user_id);
     if (t && t.hit > t.miss) offer(r.album, `${who} was right about ${t.last}, and rates this ${(r.score ?? r.rating)!.toFixed(2)}`, 3 + believe + lift);

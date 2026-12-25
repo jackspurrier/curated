@@ -26,6 +26,7 @@ const SECTIONS: { h: string; body: React.ReactNode }[] = [
         <li>
           Your better/worse picks and the recommendations you wave away. Only you can see these; the scores they produce are shown on your ratings.
         </li>
+        <li>Reviews you keep off the cypher aren&apos;t private: they stay out of the home feed, but anyone on curated can still see them on your shelf and the album page.</li>
         <li>Badges you&apos;ve earned, which everyone on curated can see. How close you are to the next one is only shown to you.</li>
         <li>Invite links: which of yours have been used, and who joined. The email a friend types in is never shown to you.</li>
         <li>What got you about a record: the words you tap when you rate. Your shelf uses these, and music words in your reviews, to show what you go for.</li>

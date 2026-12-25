@@ -54,7 +54,10 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
               {curated && (
                 <span className="ml-1.5 inline-block rounded-full bg-paper px-1.5 py-px align-[2px] text-[10px] font-medium text-ink">selector</span>
               )}
-              <span className="block text-xs text-mute">{timeAgo(log.created_at)}</span>
+              <span className="block text-xs text-mute">
+                {timeAgo(log.created_at)}
+                {mine && log.quiet && " · off the cypher"}
+              </span>
             </p>
             {log.loved && <span className="text-lg" aria-label="Loved">❤️</span>}
             <LogMenu log={log} album={log.albums} mine={mine} />
@@ -64,6 +67,7 @@ export function LogCard({ log, meId, showUser = true, curated = false }: { log: 
             <p className="text-xs text-mute">
               {new Date(log.listened_on + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
               {log.relisten && " · relisten"}
+              {mine && log.quiet && " · off the cypher"}
             </p>
             {mine && <LogMenu log={log} album={log.albums} />}
           </div>

@@ -8,6 +8,7 @@ import { useCrate } from "@/components/CrateProvider";
 import { BackButton } from "@/components/BackButton";
 import { Cover } from "@/components/Cover";
 import { StarInput } from "@/components/Stars";
+import { QuietSwitch } from "@/components/QuietSwitch";
 import { useWall } from "@/components/useWall";
 
 type Card = Album & { by?: string };
@@ -28,6 +29,7 @@ export function Deck({ first, have, username }: { first: Card[]; have: string[];
   const [passed, setPassed] = useState<Set<string> | null>(null);
   const [rated, setRated] = useState(0);
   const [failed, setFailed] = useState("");
+  const [quiet, setQuiet] = useState(false);
   useEffect(() => setPassed(new Set(read())), []);
   const list = passed ? wall.albums.filter((a) => !passed.has(a.id)) : [];
   const { more } = wall;
@@ -47,7 +49,7 @@ export function Deck({ first, have, username }: { first: Card[]; have: string[];
     setFailed("");
     next(a, false);
     // Saved behind the scenes, so the next sleeve is there straight away.
-    saveLog({ albumId: a.id, rating: stars, loved: false, review: "", listenedOn: day(), relisten: false })
+    saveLog({ albumId: a.id, rating: stars, loved: false, review: "", listenedOn: day(), relisten: false, quiet })
       .then((r) => {
         if ("error" in r && r.error) throw new Error();
       })
@@ -76,6 +78,11 @@ export function Deck({ first, have, username }: { first: Card[]; have: string[];
         <One key={top.id} a={top} under={list[1]} onRate={(s) => rate(top, s)} onPass={() => next(top, true)} />
       ) : (
         <p className="py-24 text-center text-mute">{!passed || wall.loading ? "Pulling some out…" : "That's the lot for now. New ones turn up as the crew rates them."}</p>
+      )}
+      {top && (
+        <div className="mt-4 border-t border-line pt-2">
+          <QuietSwitch on={quiet} onChange={setQuiet} hint="For everything you rate in this stack." />
+        </div>
       )}
     </main>
   );
